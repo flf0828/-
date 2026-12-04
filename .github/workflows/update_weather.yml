@@ -2,15 +2,21 @@ name: Update Weather Data
 
 on:
   schedule:
-    # 每天 UTC 时间 0 点（北京时间早上 8 点）运行
+    # 每天 UTC 0 点（北京时间早上 8 点）运行
     - cron: '0 0 * * *'
-  workflow_dispatch:  # 允许你在 GitHub 网页上手动点击运行
+  workflow_dispatch:  # 允许在 GitHub 网页上手动触发
+
+# 避免多次定时任务叠加执行
+concurrency:
+  group: update-weather
+  cancel-in-progress: false
 
 jobs:
   update:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
-      contents: write  # 允许 Action 把更新后的文件推回仓库
+      contents: write  # 允许 Action 把更新后的 HTML 推回仓库
 
     steps:
       - name: Checkout repository
@@ -20,6 +26,7 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+          cache: pip
 
       - name: Install dependencies
         run: pip install -r requirements.txt

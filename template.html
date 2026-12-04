@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-city="jingdezhen">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>赣鄱七日天气 · 江西 11 市天气与旅行指南</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<style>
+  :root{
+    --c1:#1c4b8b; --c2:#e6eefb; --c3:#2d6cc4;
+    --glow1:rgba(28,75,139,.40); --glow2:rgba(45,108,196,.32);
+    --ink:#15202b; --muted:#5f7183; --line:rgba(21,32,43,.09);
+    --radius:22px;
+    --shadow:0 18px 38px -20px rgba(18,44,70,.34), 0 2px 6px rgba(18,44,70,.05);
+    --shadow-hover:0 26px 50px -24px rgba(18,44,70,.42), 0 3px 8px rgba(18,44,70,.06);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;overflow-x:hidden;max-width:100%}
+  body{
+    font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",system-ui,sans-serif;
+    color:var(--ink); background:var(--c2);
+    -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+  }
+
+  /* ================= 背景：城市色 + 天气氛围 + 颗粒 + 远山 ================= */
+  #bg{position:fixed;inset:0;z-index:-2;overflow:hidden;
+      background:linear-gradient(165deg,var(--c2) 0%,#fdfefe 50%,var(--c2) 100%);
+      transition:background .6s ease;}
+  .blob{position:absolute;border-radius:50%;filter:blur(72px);transition:background .6s ease;}
+  .b1{width:58vw;height:58vw;left:-18vw;top:-26vw;background:var(--glow1);opacity:.62}
+  .b2{width:46vw;height:46vw;right:-14vw;top:-14vw;background:var(--glow2);opacity:.55}
+  .b3{width:64vw;height:42vw;left:18vw;bottom:-28vw;background:var(--glow1);opacity:.34}
+  #bg::after{content:"";position:absolute;inset:0;opacity:0;transition:opacity .65s ease;}
+  body[data-weather="sunny"] #bg::after{
+      opacity:1;background:radial-gradient(92% 62% at 50% -12%,rgba(255,214,132,.52),transparent 62%);}
+  body[data-weather="cloudy"] #bg::after{
+      opacity:1;background:radial-gradient(100% 70% at 50% -10%,rgba(142,163,184,.48),transparent 66%);}
+  body[data-weather="rain"] #bg::after{
+      opacity:1;background:linear-gradient(180deg,rgba(92,124,158,.32),rgba(118,148,174,.10) 48%,transparent 74%);}
+  .grain{position:absolute;inset:0;opacity:.28;mix-blend-mode:overlay;pointer-events:none;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3'/><feColorMatrix type='saturate' values='0'/></filter><rect width='140' height='140' filter='url(%23n)' opacity='.55'/></svg>");
+    background-size:140px 140px;}
+  .hills{position:fixed;left:0;right:0;bottom:0;width:100%;height:200px;z-index:-1;pointer-events:none;opacity:.9}
+  .hills path{transition:fill .6s ease}
+
+  .wrap{max-width:1140px;margin:0 auto;padding:26px 18px 64px;position:relative}
+
+  /* ================= 顶部 ================= */
+  header{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .brand h1{
+    margin:0;font-size:27px;font-weight:800;letter-spacing:.4px;
+    background:linear-gradient(120deg,var(--c1),var(--c3));
+    -webkit-background-clip:text;background-clip:text;
+    -webkit-text-fill-color:transparent;color:var(--c1);
+  }
+  .brand h1 span{
+    font-size:13px;font-weight:500;letter-spacing:0;margin-left:12px;
+    -webkit-text-fill-color:var(--muted);color:var(--muted);
+  }
+  .brand p{margin:5px 0 0;font-size:12.5px;color:var(--muted);letter-spacing:.2px}
+  .brand p b{color:var(--c1);font-weight:600}
+  select#citySelect{
+    appearance:none;border:1px solid rgba(255,255,255,.95);
+    background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.78));
+    padding:10px 40px 10px 15px;border-radius:999px;font-size:14px;font-weight:600;color:var(--c1);
+    cursor:pointer;box-shadow:var(--shadow);
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M2.5 4.5l3.5 3.5 3.5-3.5' fill='none' stroke='%235f7183' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+    background-repeat:no-repeat;background-position:right 16px center;
+    transition:box-shadow .2s ease,transform .2s ease;
+  }
+  select#citySelect:hover{transform:translateY(-1px);box-shadow:var(--shadow-hover)}
+
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 20px;min-width:0}
+  .chip{
+    border:1px solid rgba(255,255,255,.92);background:rgba(255,255,255,.62);color:#3a4b5c;
+    padding:7px 15px;border-radius:999px;font-size:13.5px;cursor:pointer;
+    box-shadow:0 1px 3px rgba(18,44,70,.05);
+    transition:transform .18s ease,background .2s ease,color .2s ease,box-shadow .2s ease;
+    backdrop-filter:blur(8px);
+  }
+  .chip:hover{transform:translateY(-2px);background:#fff;color:var(--c1)}
+  .chip.active{
+    background:linear-gradient(135deg,var(--c1),var(--c3));color:#fff;border-color:transparent;
+    box-shadow:0 12px 24px -12px var(--glow1);transform:translateY(-1px);
+  }
+
+  /* ================= 卡片 ================= */
+  .card{
+    min-width:0;
+    background:linear-gradient(180deg,rgba(255,255,255,.93),rgba(255,255,255,.80));
+    border:1px solid rgba(255,255,255,.92);
+    border-radius:var(--radius);box-shadow:var(--shadow);
+    padding:22px 24px;backdrop-filter:blur(16px) saturate(1.08);
+    transition:transform .26s ease,box-shadow .26s ease;
+  }
+  .card:hover{transform:translateY(-2px);box-shadow:var(--shadow-hover)}
+  .card h2{
+    margin:0 0 16px;font-size:15px;font-weight:700;color:var(--c1);
+    display:flex;align-items:center;gap:9px;line-height:1.2;
+  }
+  .card h2::before{
+    content:"";width:4px;height:15px;border-radius:99px;
+    background:linear-gradient(180deg,var(--c1),var(--c3));flex:0 0 auto;
+  }
+  .card h2 small{font-weight:400;font-size:12px;color:var(--muted);margin-left:2px}
+
+  .grid{display:grid;gap:18px;grid-template-columns:repeat(12,minmax(0,1fr));min-width:0}
+  .col-12{grid-column:span 12}
+  .col-7{grid-column:span 7}
+  .col-5{grid-column:span 5}
+  .col-6{grid-column:span 6}
+  @media (max-width:900px){
+    .col-7,.col-5,.col-6{grid-column:span 12}
+    .brand h1{font-size:22px}
+    .brand h1 span{display:block;margin:4px 0 0}
+  }
+
+  /* ================= 今日卡片 ================= */
+  .hero-card{display:grid;grid-template-columns:minmax(250px,1fr) minmax(300px,1.5fr);gap:24px;align-items:center}
+  .hero-card>*{min-width:0}
+  @media (max-width:880px){.hero-card{grid-template-columns:minmax(0,1fr);gap:18px}}
+  @media (max-width:560px){
+    .wrap{padding:20px 14px 52px}
+    .card{padding:18px 16px}
+    .chart{height:250px}
+    .chart.sm{height:230px}
+    .temp{font-size:46px}
+    .emb{font-size:54px}
+  }
+  .city-badge{
+    display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--c1);font-weight:600;
+    background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.95);
+    border-radius:999px;padding:5px 13px 5px 11px;box-shadow:0 2px 10px rgba(18,44,70,.06);
+  }
+  .city-badge .dot{
+    width:7px;height:7px;border-radius:50%;background:var(--c3);
+    box-shadow:0 0 0 4px var(--glow2);transition:background .5s ease,box-shadow .5s ease;
+  }
+  .city-badge em{font-style:normal;color:var(--muted);font-weight:400;font-size:11.5px}
+  .now{display:flex;align-items:center;gap:16px;margin:14px 0 12px}
+  .emb{font-size:64px;line-height:1;filter:drop-shadow(0 14px 22px rgba(18,44,70,.20))}
+  .temp{
+    font-size:54px;font-weight:800;line-height:.92;letter-spacing:-1.5px;
+    background:linear-gradient(150deg,var(--c1),var(--c3));
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:var(--c1);
+  }
+  .temp small{
+    font-size:17px;font-weight:600;letter-spacing:0;margin-left:3px;
+    -webkit-text-fill-color:var(--muted);color:var(--muted);background:none;
+  }
+  .desc{font-size:13px;color:var(--muted);margin-top:6px}
+  .hero-intro{
+    font-size:13.2px;color:#5b6d7e;line-height:1.85;margin:0;
+    padding-left:11px;border-left:2px solid var(--glow1);
+  }
+  .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  @media (max-width:560px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .stat{
+    background:rgba(255,255,255,.66);border:1px solid rgba(255,255,255,.92);
+    border-radius:14px;padding:11px 13px;transition:transform .2s ease,background .2s ease;
+  }
+  .stat:hover{transform:translateY(-2px);background:rgba(255,255,255,.9)}
+  .stat .k{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:5px}
+  .stat .v{font-size:17px;font-weight:700;color:var(--ink);margin-top:3px;letter-spacing:.2px}
+  .stat .v small{font-size:11.5px;font-weight:500;color:var(--muted);margin-left:2px}
+
+  /* ================= 七日概览 ================= */
+  .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:20px;grid-column:1/-1}
+  @media (max-width:780px){.days{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .day{
+    text-align:center;background:rgba(255,255,255,.58);border:1px solid rgba(255,255,255,.9);
+    border-radius:14px;padding:11px 6px 10px;
+    transition:transform .22s ease,background .22s ease,box-shadow .22s ease;
+  }
+  .day:hover{transform:translateY(-3px);background:rgba(255,255,255,.9);box-shadow:0 14px 26px -16px rgba(18,44,70,.42)}
+  .day.today{background:rgba(255,255,255,.85);border-color:var(--c3);box-shadow:inset 0 0 0 1px var(--c3)}
+  .day .wd{font-size:11.5px;color:var(--muted);letter-spacing:.3px}
+  .day .em{font-size:21px;margin:5px 0 3px}
+  .day .tp{font-size:12.5px;font-weight:700;color:#2c3b49}
+  .day .tp i{font-style:normal;font-weight:400;color:var(--muted);margin-left:1px}
+  .gauge{position:relative;height:4px;border-radius:99px;background:rgba(21,32,43,.08);margin:9px 5px 0;overflow:hidden}
+  .gauge i{
+    position:absolute;top:0;bottom:0;left:var(--lo);width:calc(var(--hi) - var(--lo));
+    border-radius:99px;background:linear-gradient(90deg,#63b0dd,#ef7f66);
+  }
+
+  /* ================= 图表 ================= */
+  .chart{width:100%;min-width:0;height:300px}
+  .chart.sm{height:268px}
+  .note{
+    font-size:12.8px;color:#586b7c;line-height:1.8;margin-top:14px;
+    background:rgba(255,255,255,.55);border-radius:10px;
+    padding:10px 13px;border-left:3px solid var(--glow1);
+  }
+
+  /* ================= 城市特色 ================= */
+  .intro{font-size:13.8px;line-height:1.95;color:#334455;margin:0}
+  .src{
+    display:inline-block;margin-top:11px;font-size:11.5px;color:var(--muted);
+    background:rgba(21,32,43,.05);border-radius:999px;padding:3px 11px;
+  }
+  .sub-h{font-size:12px;color:var(--muted);margin:16px 0 0;display:flex;align-items:center;gap:6px}
+  .sub-h::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+  .tags{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+  .tag{
+    font-size:12.5px;padding:5px 12px;border-radius:999px;
+    background:var(--c2);color:var(--c1);border:1px solid rgba(255,255,255,.9);
+    transition:transform .18s ease,box-shadow .18s ease;
+  }
+  .tag:hover{transform:translateY(-1px);box-shadow:0 6px 14px -8px rgba(18,44,70,.4)}
+  .tag.food{background:rgba(255,247,231,.92);color:#8a5a12}
+  .tag.indoor{background:rgba(238,244,255,.95);color:#2f5f8a}
+
+  /* ================= 建议 ================= */
+  .tips{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+  .tips li{
+    display:flex;gap:11px;align-items:flex-start;font-size:13.6px;line-height:1.8;color:#334455;
+    padding:9px 0;border-bottom:1px dashed rgba(21,32,43,.07);
+  }
+  .tips li:last-child{border-bottom:none}
+  .tips li .ic{font-size:16px;line-height:1.6;flex:0 0 auto;filter:saturate(1.05)}
+
+  /* ================= 页脚 ================= */
+  .footer{
+    text-align:center;font-size:12px;color:#8496a5;margin-top:28px;line-height:2;
+  }
+  .footer a{color:var(--c1);text-decoration:none;border-bottom:1px solid var(--glow1)}
+  .footer a:hover{color:var(--c3)}
+  .footer .pills{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+  .footer .pill{
+    font-size:11.5px;color:#5f7183;background:rgba(255,255,255,.6);
+    border:1px solid rgba(255,255,255,.9);border-radius:999px;padding:4px 12px;
+  }
+
+  /* ================= 动效 ================= */
+  @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .card{animation:rise .55s cubic-bezier(.22,.7,.35,1) both}
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+  }
+</style>
+</head>
+<body data-weather="sunny">
+<div id="bg">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
+  <div class="grain"></div>
+</div>
+<svg class="hills" viewBox="0 0 1440 200" preserveAspectRatio="none" aria-hidden="true">
+  <path d="M0,132 C180,86 320,150 470,124 C640,94 760,40 940,74 C1090,102 1230,140 1440,110 L1440,200 L0,200 Z"
+        fill="var(--c1)" opacity="0.055"/>
+  <path d="M0,168 C210,132 360,178 540,152 C740,124 880,84 1080,120 C1230,146 1330,168 1440,150 L1440,200 L0,200 Z"
+        fill="var(--c1)" opacity="0.085"/>
+</svg>
+
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>赣鄱七日天气<span>江西 11 个设区市 · 天气可视化与旅行指南</span></h1>
+      <p>数据来源：<b>Open-Meteo</b> · 构建于 __BUILD_TIME__</p>
+    </div>
+    <select id="citySelect" aria-label="选择城市"></select>
+  </header>
+
+  <div class="chips" id="cityChips" role="tablist" aria-label="城市快捷切换"></div>
+
+  <div class="grid">
+    <!-- 今日概览 -->
+    <section class="card col-12 hero-card">
+      <div class="hero-main">
+        <div class="city-badge">
+          <span class="dot"></span><span id="cityName">景德镇</span><em>江西省</em>
+        </div>
+        <div class="now">
+          <div class="emb" id="todayEmoji">⛅</div>
+          <div>
+            <div class="temp"><span id="todayHigh">--</span><small>℃</small></div>
+            <div class="desc" id="todayDesc">加载中…</div>
+          </div>
+        </div>
+        <p class="hero-intro" id="heroIntro">加载中…</p>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><div class="k">↑ 最高温</div><div class="v" id="statHigh">--</div></div>
+        <div class="stat"><div class="k">↓ 最低温</div><div class="v" id="statLow">--</div></div>
+        <div class="stat"><div class="k">💧 相对湿度</div><div class="v" id="statHum">--</div></div>
+        <div class="stat"><div class="k">☔ 降水量</div><div class="v" id="statRain">--</div></div>
+        <div class="stat"><div class="k">🧭 主导风向</div><div class="v" id="statWindDir">--</div></div>
+        <div class="stat"><div class="k">💨 风力等级</div><div class="v" id="statWind">--</div></div>
+      </div>
+
+      <div class="days" id="dayStrip"></div>
+    </section>
+
+    <!-- 温度趋势 -->
+    <section class="card col-12">
+      <h2>温度趋势<small id="tempCityLabel"></small></h2>
+      <div class="chart" id="chartTemp"></div>
+      <div class="note" id="noteTemp"></div>
+    </section>
+
+    <!-- 湿度 + 降水 -->
+    <section class="card col-6">
+      <h2>湿度与降水量</h2>
+      <div class="chart sm" id="chartRain"></div>
+      <div class="note" id="noteClimate"></div>
+    </section>
+
+    <!-- 风力 -->
+    <section class="card col-6">
+      <h2>风力等级</h2>
+      <div class="chart sm" id="chartWind"></div>
+      <div class="note" id="noteWind"></div>
+    </section>
+
+    <!-- 城市特色 -->
+    <section class="card col-7">
+      <h2>城市特色</h2>
+      <p class="intro" id="cityIntro">加载中…</p>
+      <span class="src" id="cityIntroSource"></span>
+      <div class="sub-h">值得一去</div>
+      <div class="tags" id="tagOutdoor"></div>
+      <div class="sub-h">雨天备选（室内）</div>
+      <div class="tags" id="tagIndoor"></div>
+      <div class="sub-h">当地风味</div>
+      <div class="tags" id="tagFood"></div>
+    </section>
+
+    <!-- 旅行建议 -->
+    <section class="card col-5">
+      <h2>旅行建议</h2>
+      <ul class="tips" id="adviceList"></ul>
+    </section>
+  </div>
+
+  <div class="footer">
+    <div class="pills">
+      <span class="pill">天气 · Open-Meteo</span>
+      <span class="pill">城市特色 · 维基百科摘要</span>
+      <span class="pill">全部数据构建时内嵌</span>
+    </div>
+    <div>
+      <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> 提供天气数据 ·
+      建议仅供出行参考，景区开放与天气预警请以官方发布为准
+    </div>
+  </div>
+</div>
+
+<script>
+// ---------------- 内嵌数据（构建时由 main.py 写入） ----------------
+const CITY_DATA = __CITY_JSON__;
+const CITY_ORDER = __CITY_ORDER__;
+
+const charts = {};
+const chartOf = (id) => {
+  if(!charts[id]) charts[id] = echarts.init(document.getElementById(id), null, {renderer:'canvas'});
+  return charts[id];
+};
+window.addEventListener('resize', () => Object.values(charts).forEach(c => c && c.resize()));
+
+const $ = (id) => document.getElementById(id);
+const setText = (id, text) => { const el = $(id); if(el) el.textContent = text; };
+
+function hexToRgba(hex, alpha){
+  const h = hex.replace('#','');
+  const v = h.length === 3 ? h.split('').map(c => c + c).join('') : h;
+  const r = parseInt(v.slice(0,2),16), g = parseInt(v.slice(2,4),16), b = parseInt(v.slice(4,6),16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+function applyTheme(c){
+  const root = document.documentElement;
+  root.style.setProperty('--c1', c.c1);
+  root.style.setProperty('--c2', c.c2);
+  root.style.setProperty('--c3', c.c3);
+  root.style.setProperty('--glow1', hexToRgba(c.c1, .42));
+  root.style.setProperty('--glow2', hexToRgba(c.c3, .34));
+  document.body.dataset.weather = c.weatherKind;
+}
+
+function tagList(id, items, cls){
+  $(id).innerHTML = items.map(t => `<span class="tag ${cls || ''}">${t}</span>`).join('');
+}
+
+// 图表通用样式
+const AXIS_LABEL = {color:'#6d7f8f', fontSize:11.5};
+const SPLIT_LINE = {lineStyle:{color:'rgba(21,32,43,.08)', type:[4,4]}};
+const TOOLTIP = {
+  trigger:'axis', backgroundColor:'rgba(255,255,255,.97)', borderColor:'rgba(21,32,43,.10)',
+  borderWidth:1, padding:[9,13], textStyle:{color:'#2b3a48', fontSize:12.5},
+  extraCssText:'border-radius:12px;box-shadow:0 12px 30px -14px rgba(18,44,70,.4);',
+};
+
+function renderTemp(c){
+  chartOf('chartTemp').setOption({
+    animationDuration: 650,
+    grid:{left:14, right:38, top:46, bottom:6, containLabel:true},
+    tooltip:Object.assign({}, TOOLTIP, {axisPointer:{type:'line', lineStyle:{color:'rgba(21,32,43,.22)', type:'dashed'}}}),
+    legend:{top:0, right:0, icon:'circle', itemWidth:8, itemHeight:8, itemGap:16, textStyle:{color:'#5f7183', fontSize:12}},
+    xAxis:{
+      type:'category', data:c.dates, boundaryGap:true,
+      axisLine:{lineStyle:{color:'rgba(21,32,43,.12)'}}, axisTick:{show:false},
+      axisLabel:AXIS_LABEL,
+    },
+    yAxis:{
+      type:'value', name:'℃', scale:true, min:(v) => Math.floor((v.min - 3) / 5) * 5,
+      nameTextStyle:{color:'#8b9caa', fontSize:11, padding:[0,0,4,-30]},
+      splitLine:SPLIT_LINE, axisLine:{show:false}, axisTick:{show:false},
+      axisLabel:AXIS_LABEL,
+    },
+    series:[
+      {name:'最高温', type:'line', smooth:.42, symbol:'circle', symbolSize:8, data:c.highs,
+       lineStyle:{width:3, color:'#e0533d', shadowColor:'rgba(224,83,61,.35)', shadowBlur:12, shadowOffsetY:6},
+       itemStyle:{color:'#e0533d', borderColor:'#fff', borderWidth:2},
+       label:{show:true, formatter:'{c}°', color:'#d0422c', fontSize:11, fontWeight:600, position:'top', distance:8},
+       areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[
+         {offset:0, color:'rgba(224,83,61,.24)'},{offset:.75, color:'rgba(224,83,61,.04)'},{offset:1, color:'rgba(224,83,61,0)'}])}},
+      {name:'最低温', type:'line', smooth:.42, symbol:'circle', symbolSize:8, data:c.lows,
+       lineStyle:{width:3, color:'#2f86c9', shadowColor:'rgba(47,134,201,.3)', shadowBlur:12, shadowOffsetY:6},
+       itemStyle:{color:'#2f86c9', borderColor:'#fff', borderWidth:2},
+       label:{show:true, formatter:'{c}°', color:'#2777b6', fontSize:11, fontWeight:600, position:'bottom', distance:8},
+       areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[
+         {offset:0, color:'rgba(47,134,201,.18)'},{offset:.8, color:'rgba(47,134,201,.02)'},{offset:1, color:'rgba(47,134,201,0)'}])}}
+    ]
+  }, true);
+}
+
+function renderRain(c){
+  chartOf('chartRain').setOption({
+    animationDuration: 650,
+    grid:{left:10, right:12, top:46, bottom:6, containLabel:true},
+    tooltip:Object.assign({}, TOOLTIP, {axisPointer:{type:'cross', crossStyle:{color:'rgba(21,32,43,.28)'}}}),
+    legend:{top:0, right:0, icon:'circle', itemWidth:8, itemHeight:8, itemGap:14, textStyle:{color:'#5f7183', fontSize:12}},
+    xAxis:[{type:'category', data:c.dates, axisTick:{show:false},
+      axisLine:{lineStyle:{color:'rgba(21,32,43,.12)'}}, axisLabel:AXIS_LABEL}],
+    yAxis:[
+      {type:'value', name:'mm', nameTextStyle:{color:'#8b9caa', fontSize:11, padding:[0,0,4,-24]}, min:0,
+       splitLine:SPLIT_LINE, axisLine:{show:false}, axisTick:{show:false}, axisLabel:AXIS_LABEL},
+      {type:'value', name:'%', nameTextStyle:{color:'#8b9caa', fontSize:11, padding:[0,-24,4,0]}, min:0, max:100,
+       splitLine:{show:false}, axisLine:{show:false}, axisTick:{show:false}, axisLabel:AXIS_LABEL}
+    ],
+    series:[
+      {name:'降水量', type:'bar', data:c.precip, barWidth:'44%', yAxisIndex:0,
+       itemStyle:{borderRadius:[7,7,2,2], color:new echarts.graphic.LinearGradient(0,0,0,1,[
+         {offset:0, color:'#58aee6'},{offset:1, color:'#bde3f7'}])},
+       emphasis:{itemStyle:{color:'#3f9edd'}}},
+      {name:'相对湿度', type:'line', smooth:.4, yAxisIndex:1, data:c.humidity, symbol:'circle', symbolSize:7,
+       lineStyle:{width:2.5, color:'#ec8a4d', shadowColor:'rgba(236,138,77,.3)', shadowBlur:10},
+       itemStyle:{color:'#ec8a4d', borderColor:'#fff', borderWidth:1.5}}
+    ]
+  }, true);
+}
+
+function renderWind(c){
+  chartOf('chartWind').setOption({
+    animationDuration: 650,
+    grid:{left:10, right:16, top:46, bottom:6, containLabel:true},
+    tooltip:Object.assign({}, TOOLTIP, {
+      formatter: (ps) => {
+        const i = ps[0].dataIndex;
+        return `${c.dateLabels[i]}<br/>${c.windDirs[i]} · ${c.powers[i]}`;
+      }
+    }),
+    xAxis:{type:'category', data:c.dates, axisTick:{show:false},
+      axisLine:{lineStyle:{color:'rgba(21,32,43,.12)'}}, axisLabel:AXIS_LABEL},
+    yAxis:{type:'value', name:'级', max:6, minInterval:1,
+      nameTextStyle:{color:'#8b9caa', fontSize:11, padding:[0,0,4,-20]},
+      splitLine:SPLIT_LINE, axisLine:{show:false}, axisTick:{show:false}, axisLabel:AXIS_LABEL},
+    series:[{
+      name:'风力等级', type:'bar', data:c.wind, barWidth:'46%',
+      itemStyle:{borderRadius:[9,9,2,2], color:new echarts.graphic.LinearGradient(0,0,0,1,[
+        {offset:0, color:'#35a79a'},{offset:1, color:'#b3e2db'}])},
+      emphasis:{itemStyle:{color:'#2b9387'}},
+      label:{show:true, formatter:'{c} 级', position:'top', color:'#2b8f83', fontSize:11, fontWeight:600, distance:6}
+    }]
+  }, true);
+}
+
+// ---------------- 渲染单个城市 ----------------
+let current = null;
+
+function renderDayStrip(c){
+  const weekMin = Math.min.apply(null, c.lows);
+  const weekMax = Math.max.apply(null, c.highs);
+  const span = Math.max(weekMax - weekMin, 1);
+  $('dayStrip').innerHTML = c.dates.map((d, i) => {
+    const lo = ((c.lows[i] - weekMin) / span) * 100;
+    const hi = ((c.highs[i] - weekMin) / span) * 100;
+    const today = i === 0 ? ' today' : '';
+    return `<div class="day${today}" title="${c.dateLabels[i]} ${c.weather[i]}">
+      <div class="wd">${c.weekdays[i]}</div>
+      <div class="em">${c.emoji[i]}</div>
+      <div class="tp">${c.highs[i]}°<i>/${c.lows[i]}°</i></div>
+      <div class="gauge"><i style="--lo:${lo.toFixed(1)}%;--hi:${hi.toFixed(1)}%"></i></div>
+    </div>`;
+  }).join('');
+}
+
+function replayEntrance(){
+  document.querySelectorAll('.card').forEach((el, i) => {
+    el.style.animation = 'none';
+    void el.offsetWidth;                       // 强制回流，让动画能重新触发
+    el.style.animation = `rise .5s cubic-bezier(.22,.7,.35,1) both`;
+    el.style.animationDelay = (i * 35) + 'ms';
+  });
+}
+
+function render(key){
+  const c = CITY_DATA[key];
+  if(!c) return;
+
+  applyTheme(c);
+  document.documentElement.dataset.city = key;
+  document.title = `${c.name} · 赣鄱七日天气`;
+  $('citySelect').value = key;
+  document.querySelectorAll('#cityChips .chip').forEach(btn => {
+    const on = btn.dataset.key === key;
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+
+  // 今日概览
+  setText('cityName', c.name);
+  setText('todayEmoji', c.today.emoji);
+  setText('todayHigh', String(c.today.high));
+  setText('todayDesc', `${c.today.date_label} · ${c.today.weather} · 最低 ${c.today.low}℃`);
+  $('statHigh').innerHTML = `${c.today.high}<small>℃</small>`;
+  $('statLow').innerHTML = `${c.today.low}<small>℃</small>`;
+  $('statHum').innerHTML = `${c.today.humidity}<small>%</small>`;
+  $('statRain').innerHTML = `${c.today.precip}<small>mm</small>`;
+  setText('statWindDir', c.today.wind_dir);
+  setText('statWind', c.today.power);
+  setText('heroIntro', c.intro.split('。')[0] + '。');
+  setText('tempCityLabel', `· ${c.name}`);
+
+  // 七日概览
+  renderDayStrip(c);
+
+  // 文案
+  setText('noteTemp', c.notes.temp);
+  setText('noteClimate', c.notes.climate);
+  const peak = c.wind.indexOf(Math.max.apply(null, c.wind));
+  const windyDays = c.wind.filter(v => v >= 3).length;
+  setText('noteWind', windyDays
+    ? `未来 7 天有 ${windyDays} 天风力在 3 级以上，其中 ${c.dateLabels[peak]} 最强（${c.windDirs[peak]} ${c.powers[peak]}）。`
+    : `未来 7 天风力普遍较弱（多在 2 级以下），适合户外活动。`);
+
+  // 城市特色
+  setText('cityIntro', c.intro);
+  setText('cityIntroSource', `资料：${c.introSource} · 更新 ${c.updated.split(' ')[0]}`);
+  tagList('tagOutdoor', c.outdoor, '');
+  tagList('tagIndoor', c.indoor, 'indoor');
+  tagList('tagFood', c.foods, 'food');
+
+  // 建议
+  $('adviceList').innerHTML = c.advice
+    .map(a => `<li><span class="ic">${a.icon}</span><span>${a.text}</span></li>`).join('');
+
+  // 图表
+  renderTemp(c); renderRain(c); renderWind(c);
+
+  if(current !== key){
+    current = key;
+    replayEntrance();
+  }
+}
+
+// ---------------- 初始化 ----------------
+(function init(){
+  const sel = $('citySelect');
+  const hashKey = decodeURIComponent((location.hash || '').replace(/^#/, ''));
+  const defaultKey = CITY_DATA[hashKey] ? hashKey
+    : (CITY_ORDER.includes('jingdezhen') ? 'jingdezhen' : CITY_ORDER[0]);
+
+  sel.innerHTML = CITY_ORDER.map(k => `<option value="${k}">${CITY_DATA[k].name}</option>`).join('');
+  $('cityChips').innerHTML = CITY_ORDER.map(k =>
+    `<button class="chip${k === defaultKey ? ' active' : ''}" role="tab"
+       aria-selected="${k === defaultKey}" data-key="${k}">${CITY_DATA[k].name}</button>`).join('');
+
+  const switchTo = (key) => {
+    render(key);
+    if(location.hash !== '#' + key) history.replaceState(null, '', '#' + key);
+  };
+
+  sel.addEventListener('change', e => switchTo(e.target.value));
+  $('cityChips').addEventListener('click', e => {
+    const btn = e.target.closest('.chip');
+    if(btn) switchTo(btn.dataset.key);
+  });
+  window.addEventListener('hashchange', () => {
+    const k = decodeURIComponent(location.hash.replace(/^#/, ''));
+    if(CITY_DATA[k]) render(k);
+  });
+
+  render(defaultKey);
+  setTimeout(() => Object.values(charts).forEach(c => c && c.resize()), 140);
+})();
+</script>
+</body>
+</html>

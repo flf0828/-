@@ -1,892 +1,602 @@
-
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-city="jingdezhen">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>景德镇未来 7 天天气可视化</title>
-<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<title>赣鄱七日天气 · 江西 11 市天气与旅行指南</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
 <style>
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
-    background: linear-gradient(135deg, #e0f7fa 0%, #f1f8e9 100%);
-    color: #333; min-height: 100vh;
+  :root{
+    --c1:#1c4b8b; --c2:#e6eefb; --c3:#2d6cc4;
+    --glow1:rgba(28,75,139,.40); --glow2:rgba(45,108,196,.32);
+    --ink:#15202b; --muted:#5f7183; --line:rgba(21,32,43,.09);
+    --radius:22px;
+    --shadow:0 18px 38px -20px rgba(18,44,70,.34), 0 2px 6px rgba(18,44,70,.05);
+    --shadow-hover:0 26px 50px -24px rgba(18,44,70,.42), 0 3px 8px rgba(18,44,70,.06);
   }
-  .container { max-width: 1100px; margin: 0 auto; padding: 30px 20px; }
-  .header { text-align: center; margin-bottom: 30px; }
-  .header h1 { font-size: 28px; margin: 0 0 8px; color: #00695c; }
-  .header p { color: #607d8b; font-size: 14px; margin: 0; }
-  .card {
-    background: #fff; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.08);
-    padding: 20px; margin-bottom: 24px;
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;overflow-x:hidden;max-width:100%}
+  body{
+    font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",system-ui,sans-serif;
+    color:var(--ink); background:var(--c2);
+    -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
   }
-  .card h2 {
-    font-size: 18px; color: #00695c; margin: 0 0 12px;
-    border-left: 4px solid #26a69a; padding-left: 10px;
+
+  /* ================= 背景：城市色 + 天气氛围 + 颗粒 + 远山 ================= */
+  #bg{position:fixed;inset:0;z-index:-2;overflow:hidden;
+      background:linear-gradient(165deg,var(--c2) 0%,#fdfefe 50%,var(--c2) 100%);
+      transition:background .6s ease;}
+  .blob{position:absolute;border-radius:50%;filter:blur(72px);transition:background .6s ease;}
+  .b1{width:58vw;height:58vw;left:-18vw;top:-26vw;background:var(--glow1);opacity:.62}
+  .b2{width:46vw;height:46vw;right:-14vw;top:-14vw;background:var(--glow2);opacity:.55}
+  .b3{width:64vw;height:42vw;left:18vw;bottom:-28vw;background:var(--glow1);opacity:.34}
+  #bg::after{content:"";position:absolute;inset:0;opacity:0;transition:opacity .65s ease;}
+  body[data-weather="sunny"] #bg::after{
+      opacity:1;background:radial-gradient(92% 62% at 50% -12%,rgba(255,214,132,.52),transparent 62%);}
+  body[data-weather="cloudy"] #bg::after{
+      opacity:1;background:radial-gradient(100% 70% at 50% -10%,rgba(142,163,184,.48),transparent 66%);}
+  body[data-weather="rain"] #bg::after{
+      opacity:1;background:linear-gradient(180deg,rgba(92,124,158,.32),rgba(118,148,174,.10) 48%,transparent 74%);}
+  .grain{position:absolute;inset:0;opacity:.28;mix-blend-mode:overlay;pointer-events:none;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3'/><feColorMatrix type='saturate' values='0'/></filter><rect width='140' height='140' filter='url(%23n)' opacity='.55'/></svg>");
+    background-size:140px 140px;}
+  .hills{position:fixed;left:0;right:0;bottom:0;width:100%;height:200px;z-index:-1;pointer-events:none;opacity:.9}
+  .hills path{transition:fill .6s ease}
+
+  .wrap{max-width:1140px;margin:0 auto;padding:26px 18px 64px;position:relative}
+
+  /* ================= 顶部 ================= */
+  header{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .brand h1{
+    margin:0;font-size:27px;font-weight:800;letter-spacing:.4px;
+    background:linear-gradient(120deg,var(--c1),var(--c3));
+    -webkit-background-clip:text;background-clip:text;
+    -webkit-text-fill-color:transparent;color:var(--c1);
   }
-  .note {
-    font-size: 13px; color: #78909c; margin-top: 12px; line-height: 1.7;
-    background: #f5f9f8; border-radius: 6px; padding: 10px 12px;
+  .brand h1 span{
+    font-size:13px;font-weight:500;letter-spacing:0;margin-left:12px;
+    -webkit-text-fill-color:var(--muted);color:var(--muted);
   }
-  .footer { text-align: center; font-size: 12px; color: #90a4ae; margin-top: 20px; }
+  .brand p{margin:5px 0 0;font-size:12.5px;color:var(--muted);letter-spacing:.2px}
+  .brand p b{color:var(--c1);font-weight:600}
+  select#citySelect{
+    appearance:none;border:1px solid rgba(255,255,255,.95);
+    background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.78));
+    padding:10px 40px 10px 15px;border-radius:999px;font-size:14px;font-weight:600;color:var(--c1);
+    cursor:pointer;box-shadow:var(--shadow);
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M2.5 4.5l3.5 3.5 3.5-3.5' fill='none' stroke='%235f7183' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+    background-repeat:no-repeat;background-position:right 16px center;
+    transition:box-shadow .2s ease,transform .2s ease;
+  }
+  select#citySelect:hover{transform:translateY(-1px);box-shadow:var(--shadow-hover)}
+
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 20px;min-width:0}
+  .chip{
+    border:1px solid rgba(255,255,255,.92);background:rgba(255,255,255,.62);color:#3a4b5c;
+    padding:7px 15px;border-radius:999px;font-size:13.5px;cursor:pointer;
+    box-shadow:0 1px 3px rgba(18,44,70,.05);
+    transition:transform .18s ease,background .2s ease,color .2s ease,box-shadow .2s ease;
+    backdrop-filter:blur(8px);
+  }
+  .chip:hover{transform:translateY(-2px);background:#fff;color:var(--c1)}
+  .chip.active{
+    background:linear-gradient(135deg,var(--c1),var(--c3));color:#fff;border-color:transparent;
+    box-shadow:0 12px 24px -12px var(--glow1);transform:translateY(-1px);
+  }
+
+  /* ================= 卡片 ================= */
+  .card{
+    min-width:0;
+    background:linear-gradient(180deg,rgba(255,255,255,.93),rgba(255,255,255,.80));
+    border:1px solid rgba(255,255,255,.92);
+    border-radius:var(--radius);box-shadow:var(--shadow);
+    padding:22px 24px;backdrop-filter:blur(16px) saturate(1.08);
+    transition:transform .26s ease,box-shadow .26s ease;
+  }
+  .card:hover{transform:translateY(-2px);box-shadow:var(--shadow-hover)}
+  .card h2{
+    margin:0 0 16px;font-size:15px;font-weight:700;color:var(--c1);
+    display:flex;align-items:center;gap:9px;line-height:1.2;
+  }
+  .card h2::before{
+    content:"";width:4px;height:15px;border-radius:99px;
+    background:linear-gradient(180deg,var(--c1),var(--c3));flex:0 0 auto;
+  }
+  .card h2 small{font-weight:400;font-size:12px;color:var(--muted);margin-left:2px}
+
+  .grid{display:grid;gap:18px;grid-template-columns:repeat(12,minmax(0,1fr));min-width:0}
+  .col-12{grid-column:span 12}
+  .col-7{grid-column:span 7}
+  .col-5{grid-column:span 5}
+  .col-6{grid-column:span 6}
+  @media (max-width:900px){
+    .col-7,.col-5,.col-6{grid-column:span 12}
+    .brand h1{font-size:22px}
+    .brand h1 span{display:block;margin:4px 0 0}
+  }
+
+  /* ================= 今日卡片 ================= */
+  .hero-card{display:grid;grid-template-columns:minmax(250px,1fr) minmax(300px,1.5fr);gap:24px;align-items:center}
+  .hero-card>*{min-width:0}
+  @media (max-width:880px){.hero-card{grid-template-columns:minmax(0,1fr);gap:18px}}
+  @media (max-width:560px){
+    .wrap{padding:20px 14px 52px}
+    .card{padding:18px 16px}
+    .chart{height:250px}
+    .chart.sm{height:230px}
+    .temp{font-size:46px}
+    .emb{font-size:54px}
+  }
+  .city-badge{
+    display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--c1);font-weight:600;
+    background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.95);
+    border-radius:999px;padding:5px 13px 5px 11px;box-shadow:0 2px 10px rgba(18,44,70,.06);
+  }
+  .city-badge .dot{
+    width:7px;height:7px;border-radius:50%;background:var(--c3);
+    box-shadow:0 0 0 4px var(--glow2);transition:background .5s ease,box-shadow .5s ease;
+  }
+  .city-badge em{font-style:normal;color:var(--muted);font-weight:400;font-size:11.5px}
+  .now{display:flex;align-items:center;gap:16px;margin:14px 0 12px}
+  .emb{font-size:64px;line-height:1;filter:drop-shadow(0 14px 22px rgba(18,44,70,.20))}
+  .temp{
+    font-size:54px;font-weight:800;line-height:.92;letter-spacing:-1.5px;
+    background:linear-gradient(150deg,var(--c1),var(--c3));
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:var(--c1);
+  }
+  .temp small{
+    font-size:17px;font-weight:600;letter-spacing:0;margin-left:3px;
+    -webkit-text-fill-color:var(--muted);color:var(--muted);background:none;
+  }
+  .desc{font-size:13px;color:var(--muted);margin-top:6px}
+  .hero-intro{
+    font-size:13.2px;color:#5b6d7e;line-height:1.85;margin:0;
+    padding-left:11px;border-left:2px solid var(--glow1);
+  }
+  .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  @media (max-width:560px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .stat{
+    background:rgba(255,255,255,.66);border:1px solid rgba(255,255,255,.92);
+    border-radius:14px;padding:11px 13px;transition:transform .2s ease,background .2s ease;
+  }
+  .stat:hover{transform:translateY(-2px);background:rgba(255,255,255,.9)}
+  .stat .k{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:5px}
+  .stat .v{font-size:17px;font-weight:700;color:var(--ink);margin-top:3px;letter-spacing:.2px}
+  .stat .v small{font-size:11.5px;font-weight:500;color:var(--muted);margin-left:2px}
+
+  /* ================= 七日概览 ================= */
+  .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:20px;grid-column:1/-1}
+  @media (max-width:780px){.days{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .day{
+    text-align:center;background:rgba(255,255,255,.58);border:1px solid rgba(255,255,255,.9);
+    border-radius:14px;padding:11px 6px 10px;
+    transition:transform .22s ease,background .22s ease,box-shadow .22s ease;
+  }
+  .day:hover{transform:translateY(-3px);background:rgba(255,255,255,.9);box-shadow:0 14px 26px -16px rgba(18,44,70,.42)}
+  .day.today{background:rgba(255,255,255,.85);border-color:var(--c3);box-shadow:inset 0 0 0 1px var(--c3)}
+  .day .wd{font-size:11.5px;color:var(--muted);letter-spacing:.3px}
+  .day .em{font-size:21px;margin:5px 0 3px}
+  .day .tp{font-size:12.5px;font-weight:700;color:#2c3b49}
+  .day .tp i{font-style:normal;font-weight:400;color:var(--muted);margin-left:1px}
+  .gauge{position:relative;height:4px;border-radius:99px;background:rgba(21,32,43,.08);margin:9px 5px 0;overflow:hidden}
+  .gauge i{
+    position:absolute;top:0;bottom:0;left:var(--lo);width:calc(var(--hi) - var(--lo));
+    border-radius:99px;background:linear-gradient(90deg,#63b0dd,#ef7f66);
+  }
+
+  /* ================= 图表 ================= */
+  .chart{width:100%;min-width:0;height:300px}
+  .chart.sm{height:268px}
+  .note{
+    font-size:12.8px;color:#586b7c;line-height:1.8;margin-top:14px;
+    background:rgba(255,255,255,.55);border-radius:10px;
+    padding:10px 13px;border-left:3px solid var(--glow1);
+  }
+
+  /* ================= 城市特色 ================= */
+  .intro{font-size:13.8px;line-height:1.95;color:#334455;margin:0}
+  .src{
+    display:inline-block;margin-top:11px;font-size:11.5px;color:var(--muted);
+    background:rgba(21,32,43,.05);border-radius:999px;padding:3px 11px;
+  }
+  .sub-h{font-size:12px;color:var(--muted);margin:16px 0 0;display:flex;align-items:center;gap:6px}
+  .sub-h::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+  .tags{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+  .tag{
+    font-size:12.5px;padding:5px 12px;border-radius:999px;
+    background:var(--c2);color:var(--c1);border:1px solid rgba(255,255,255,.9);
+    transition:transform .18s ease,box-shadow .18s ease;
+  }
+  .tag:hover{transform:translateY(-1px);box-shadow:0 6px 14px -8px rgba(18,44,70,.4)}
+  .tag.food{background:rgba(255,247,231,.92);color:#8a5a12}
+  .tag.indoor{background:rgba(238,244,255,.95);color:#2f5f8a}
+
+  /* ================= 建议 ================= */
+  .tips{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+  .tips li{
+    display:flex;gap:11px;align-items:flex-start;font-size:13.6px;line-height:1.8;color:#334455;
+    padding:9px 0;border-bottom:1px dashed rgba(21,32,43,.07);
+  }
+  .tips li:last-child{border-bottom:none}
+  .tips li .ic{font-size:16px;line-height:1.6;flex:0 0 auto;filter:saturate(1.05)}
+
+  /* ================= 页脚 ================= */
+  .footer{
+    text-align:center;font-size:12px;color:#8496a5;margin-top:28px;line-height:2;
+  }
+  .footer a{color:var(--c1);text-decoration:none;border-bottom:1px solid var(--glow1)}
+  .footer a:hover{color:var(--c3)}
+  .footer .pills{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+  .footer .pill{
+    font-size:11.5px;color:#5f7183;background:rgba(255,255,255,.6);
+    border:1px solid rgba(255,255,255,.9);border-radius:999px;padding:4px 12px;
+  }
+
+  /* ================= 动效 ================= */
+  @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .card{animation:rise .55s cubic-bezier(.22,.7,.35,1) both}
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+  }
 </style>
 </head>
-<body>
-<div class="container">
-  <div class="header">
-    <h1>🌤 景德镇未来 7 天天气可视化</h1>
-    <p>数据来源：Open-Meteo · 生成时间：2026-12-04 12:42</p>
-  </div>
-
-  <div class="card">
-    <h2>温度趋势与天气状况</h2>
-    <!DOCTYPE html>
-<html>
-<head>
-    <meta charset="UTF-8">
-    <title>Awesome-pyecharts</title>
-                <script type="text/javascript" src="https://assets.pyecharts.org/assets/v6/echarts.min.js"></script>
-
-    
-</head>
-<body >
-    <div id="4df7f440e95c44dcb1b6a828e3c1271c" class="chart-container" style="width:100%; height:350px; "></div>
-    <script>
-        var chart_4df7f440e95c44dcb1b6a828e3c1271c = echarts.init(
-            document.getElementById('4df7f440e95c44dcb1b6a828e3c1271c'), 'white', {renderer: 'canvas', locale: 'ZH'});
-        var option_4df7f440e95c44dcb1b6a828e3c1271c = {
-    "animation": true,
-    "animationThreshold": 2000,
-    "animationDuration": 1000,
-    "animationEasing": "cubicOut",
-    "animationDelay": 0,
-    "animationDurationUpdate": 300,
-    "animationEasingUpdate": "cubicOut",
-    "animationDelayUpdate": 0,
-    "aria": {
-        "enabled": false
-    },
-    "series": [
-        {
-            "type": "line",
-            "name": "\u6700\u9ad8\u6e29",
-            "connectNulls": false,
-            "xAxisIndex": 0,
-            "symbolSize": 4,
-            "showSymbol": true,
-            "smooth": true,
-            "clip": true,
-            "step": false,
-            "stackStrategy": "samesign",
-            "data": [
-                [
-                    "12\u67084\u65e5\uff08\u5468\u4e94\uff09",
-                    25
-                ],
-                [
-                    "12\u67085\u65e5\uff08\u5468\u516d\uff09",
-                    27
-                ],
-                [
-                    "12\u67086\u65e5\uff08\u5468\u65e5\uff09",
-                    28
-                ],
-                [
-                    "12\u67087\u65e5\uff08\u5468\u4e00\uff09",
-                    25
-                ],
-                [
-                    "12\u67088\u65e5\uff08\u5468\u4e8c\uff09",
-                    16
-                ],
-                [
-                    "12\u67089\u65e5\uff08\u5468\u4e09\uff09",
-                    11
-                ],
-                [
-                    "12\u670810\u65e5\uff08\u5468\u56db\uff09",
-                    11
-                ]
-            ],
-            "hoverAnimation": true,
-            "label": {
-                "show": true,
-                "margin": 8,
-                "richInheritPlainLabel": true,
-                "valueAnimation": false
-            },
-            "logBase": 10,
-            "seriesLayoutBy": "column",
-            "lineStyle": {
-                "show": false
-            },
-            "areaStyle": {
-                "opacity": 0
-            },
-            "markPoint": {
-                "data": [
-                    {
-                        "name": "\u6700\u9ad8",
-                        "type": "max"
-                    }
-                ]
-            },
-            "zlevel": 0,
-            "z": 0
-        },
-        {
-            "type": "line",
-            "name": "\u6700\u4f4e\u6e29",
-            "connectNulls": false,
-            "xAxisIndex": 0,
-            "symbolSize": 4,
-            "showSymbol": true,
-            "smooth": true,
-            "clip": true,
-            "step": false,
-            "stackStrategy": "samesign",
-            "data": [
-                [
-                    "12\u67084\u65e5\uff08\u5468\u4e94\uff09",
-                    15
-                ],
-                [
-                    "12\u67085\u65e5\uff08\u5468\u516d\uff09",
-                    18
-                ],
-                [
-                    "12\u67086\u65e5\uff08\u5468\u65e5\uff09",
-                    19
-                ],
-                [
-                    "12\u67087\u65e5\uff08\u5468\u4e00\uff09",
-                    16
-                ],
-                [
-                    "12\u67088\u65e5\uff08\u5468\u4e8c\uff09",
-                    9
-                ],
-                [
-                    "12\u67089\u65e5\uff08\u5468\u4e09\uff09",
-                    7
-                ],
-                [
-                    "12\u670810\u65e5\uff08\u5468\u56db\uff09",
-                    7
-                ]
-            ],
-            "hoverAnimation": true,
-            "label": {
-                "show": true,
-                "margin": 8,
-                "richInheritPlainLabel": true,
-                "valueAnimation": false
-            },
-            "logBase": 10,
-            "seriesLayoutBy": "column",
-            "lineStyle": {
-                "show": false
-            },
-            "areaStyle": {
-                "opacity": 0
-            },
-            "markPoint": {
-                "data": [
-                    {
-                        "name": "\u6700\u4f4e",
-                        "type": "min"
-                    }
-                ]
-            },
-            "zlevel": 0,
-            "z": 0
-        }
-    ],
-    "legend": [
-        {
-            "data": [
-                "\u6700\u9ad8\u6e29",
-                "\u6700\u4f4e\u6e29"
-            ],
-            "selected": {},
-            "show": true,
-            "padding": 5,
-            "itemGap": 10,
-            "itemWidth": 25,
-            "itemHeight": 14,
-            "backgroundColor": "transparent",
-            "borderColor": "#ccc",
-            "borderRadius": 0,
-            "pageButtonItemGap": 5,
-            "pageButtonPosition": "end",
-            "pageFormatter": "{current}/{total}",
-            "pageIconColor": "#2f4554",
-            "pageIconInactiveColor": "#aaa",
-            "pageIconSize": 15,
-            "animationDurationUpdate": 800,
-            "selector": false,
-            "selectorPosition": "auto",
-            "selectorItemGap": 7,
-            "selectorButtonGap": 10,
-            "triggerEvent": false
-        }
-    ],
-    "tooltip": {
-        "show": true,
-        "trigger": "axis",
-        "triggerOn": "mousemove|click",
-        "axisPointer": {
-            "type": "line"
-        },
-        "showContent": true,
-        "alwaysShowContent": false,
-        "showDelay": 0,
-        "hideDelay": 100,
-        "enterable": false,
-        "confine": false,
-        "appendToBody": false,
-        "transitionDuration": 0.4,
-        "displayTransition": true,
-        "textStyle": {
-            "fontSize": 14,
-            "richInheritPlainLabel": true
-        },
-        "borderWidth": 0,
-        "padding": 5,
-        "order": "seriesAsc"
-    },
-    "xAxis": [
-        {
-            "name": "\u65e5\u671f",
-            "show": true,
-            "scale": false,
-            "nameLocation": "end",
-            "nameGap": 15,
-            "nameTruncate": {},
-            "nameMoveOverlap": true,
-            "inverse": false,
-            "offset": 0,
-            "splitNumber": 5,
-            "minInterval": 0,
-            "silent": false,
-            "triggerEvent": false,
-            "splitLine": {
-                "show": true,
-                "lineStyle": {
-                    "show": false
-                }
-            },
-            "animation": true,
-            "animationThreshold": 2000,
-            "animationDuration": 1000,
-            "animationEasing": "cubicOut",
-            "animationDelay": 0,
-            "animationDurationUpdate": 300,
-            "animationEasingUpdate": "cubicOut",
-            "animationDelayUpdate": 0,
-            "data": [
-                "12\u67084\u65e5\uff08\u5468\u4e94\uff09",
-                "12\u67085\u65e5\uff08\u5468\u516d\uff09",
-                "12\u67086\u65e5\uff08\u5468\u65e5\uff09",
-                "12\u67087\u65e5\uff08\u5468\u4e00\uff09",
-                "12\u67088\u65e5\uff08\u5468\u4e8c\uff09",
-                "12\u67089\u65e5\uff08\u5468\u4e09\uff09",
-                "12\u670810\u65e5\uff08\u5468\u56db\uff09"
-            ]
-        }
-    ],
-    "yAxis": [
-        {
-            "name": "\u6e29\u5ea6\uff08\u2103\uff09",
-            "show": true,
-            "scale": false,
-            "nameLocation": "end",
-            "nameGap": 15,
-            "nameTruncate": {},
-            "nameMoveOverlap": true,
-            "inverse": false,
-            "offset": 0,
-            "splitNumber": 5,
-            "minInterval": 0,
-            "silent": false,
-            "triggerEvent": false,
-            "splitLine": {
-                "show": true,
-                "lineStyle": {
-                    "show": false
-                }
-            },
-            "animation": true,
-            "animationThreshold": 2000,
-            "animationDuration": 1000,
-            "animationEasing": "cubicOut",
-            "animationDelay": 0,
-            "animationDurationUpdate": 300,
-            "animationEasingUpdate": "cubicOut",
-            "animationDelayUpdate": 0
-        }
-    ],
-    "title": [
-        {
-            "show": true,
-            "text": "\u6e29\u5ea6\u8d8b\u52bf",
-            "target": "blank",
-            "subtarget": "blank",
-            "padding": 5,
-            "itemGap": 10,
-            "textAlign": "auto",
-            "textVerticalAlign": "auto",
-            "triggerEvent": false
-        }
-    ]
-};
-        chart_4df7f440e95c44dcb1b6a828e3c1271c.setOption(option_4df7f440e95c44dcb1b6a828e3c1271c);
-            window.addEventListener('resize', function(){
-                chart_4df7f440e95c44dcb1b6a828e3c1271c.resize();
-            })
-    </script>
-</body>
-</html>
-
-    <div class="note">最高温在 11–28℃ 之间，最低温在 7–7℃ 之间。昼夜温差最大的是 12月4日（周五）（温差 10℃），注意增减衣物。</div>
-    <div class="note" style="margin-top:5px;">每日天气：12月4日（周五） 多云，12月5日（周六） 雷阵雨，12月6日（周日） 毛毛雨，12月7日（周一） 阵雨，12月8日（周二） 雷阵雨，12月9日（周三） 毛毛雨，12月10日（周四） 毛毛雨</div>
-  </div>
-
-  <div class="card">
-    <h2>湿度与降水量</h2>
-    <!DOCTYPE html>
-<html>
-<head>
-    <meta charset="UTF-8">
-    <title>Awesome-pyecharts</title>
-                <script type="text/javascript" src="https://assets.pyecharts.org/assets/v6/echarts.min.js"></script>
-
-    
-</head>
-<body >
-    <div id="89ee4fd2b9f64559ad7b2e6f2cef5e82" class="chart-container" style="width:100%; height:350px; "></div>
-    <script>
-        var chart_89ee4fd2b9f64559ad7b2e6f2cef5e82 = echarts.init(
-            document.getElementById('89ee4fd2b9f64559ad7b2e6f2cef5e82'), 'white', {renderer: 'canvas', locale: 'ZH'});
-        var option_89ee4fd2b9f64559ad7b2e6f2cef5e82 = {
-    "animation": true,
-    "animationThreshold": 2000,
-    "animationDuration": 1000,
-    "animationEasing": "cubicOut",
-    "animationDelay": 0,
-    "animationDurationUpdate": 300,
-    "animationEasingUpdate": "cubicOut",
-    "animationDelayUpdate": 0,
-    "aria": {
-        "enabled": false
-    },
-    "series": [
-        {
-            "type": "bar",
-            "name": "\u964d\u6c34\u91cf (mm)",
-            "yAxisIndex": 0,
-            "legendHoverLink": true,
-            "data": [
-                0.0,
-                4.7,
-                4.6,
-                6.0,
-                14.3,
-                4.5,
-                0.9
-            ],
-            "realtimeSort": false,
-            "showBackground": false,
-            "stackStrategy": "samesign",
-            "cursor": "pointer",
-            "barMinHeight": 0,
-            "barCategoryGap": "20%",
-            "barGap": "30%",
-            "large": false,
-            "largeThreshold": 400,
-            "seriesLayoutBy": "column",
-            "datasetIndex": 0,
-            "clip": true,
-            "zlevel": 0,
-            "z": 2,
-            "label": {
-                "show": true,
-                "margin": 8,
-                "richInheritPlainLabel": true,
-                "valueAnimation": false
-            }
-        },
-        {
-            "type": "line",
-            "name": "\u76f8\u5bf9\u6e7f\u5ea6 (%)",
-            "connectNulls": false,
-            "xAxisIndex": 0,
-            "yAxisIndex": 1,
-            "symbolSize": 4,
-            "showSymbol": true,
-            "smooth": true,
-            "clip": true,
-            "step": false,
-            "stackStrategy": "samesign",
-            "data": [
-                [
-                    "12\u67084\u65e5\uff08\u5468\u4e94\uff09",
-                    97
-                ],
-                [
-                    "12\u67085\u65e5\uff08\u5468\u516d\uff09",
-                    100
-                ],
-                [
-                    "12\u67086\u65e5\uff08\u5468\u65e5\uff09",
-                    99
-                ],
-                [
-                    "12\u67087\u65e5\uff08\u5468\u4e00\uff09",
-                    100
-                ],
-                [
-                    "12\u67088\u65e5\uff08\u5468\u4e8c\uff09",
-                    96
-                ],
-                [
-                    "12\u67089\u65e5\uff08\u5468\u4e09\uff09",
-                    96
-                ],
-                [
-                    "12\u670810\u65e5\uff08\u5468\u56db\uff09",
-                    87
-                ]
-            ],
-            "hoverAnimation": true,
-            "label": {
-                "show": true,
-                "margin": 8,
-                "richInheritPlainLabel": true,
-                "valueAnimation": false
-            },
-            "logBase": 10,
-            "seriesLayoutBy": "column",
-            "lineStyle": {
-                "show": false
-            },
-            "areaStyle": {
-                "opacity": 0
-            },
-            "zlevel": 0,
-            "z": 0
-        }
-    ],
-    "legend": [
-        {
-            "data": [
-                "\u964d\u6c34\u91cf (mm)",
-                "\u76f8\u5bf9\u6e7f\u5ea6 (%)"
-            ],
-            "selected": {},
-            "show": true,
-            "padding": 5,
-            "itemGap": 10,
-            "itemWidth": 25,
-            "itemHeight": 14,
-            "backgroundColor": "transparent",
-            "borderColor": "#ccc",
-            "borderRadius": 0,
-            "pageButtonItemGap": 5,
-            "pageButtonPosition": "end",
-            "pageFormatter": "{current}/{total}",
-            "pageIconColor": "#2f4554",
-            "pageIconInactiveColor": "#aaa",
-            "pageIconSize": 15,
-            "animationDurationUpdate": 800,
-            "selector": false,
-            "selectorPosition": "auto",
-            "selectorItemGap": 7,
-            "selectorButtonGap": 10,
-            "triggerEvent": false
-        }
-    ],
-    "tooltip": {
-        "show": true,
-        "trigger": "axis",
-        "triggerOn": "mousemove|click",
-        "axisPointer": {
-            "type": "cross"
-        },
-        "showContent": true,
-        "alwaysShowContent": false,
-        "showDelay": 0,
-        "hideDelay": 100,
-        "enterable": false,
-        "confine": false,
-        "appendToBody": false,
-        "transitionDuration": 0.4,
-        "displayTransition": true,
-        "textStyle": {
-            "fontSize": 14,
-            "richInheritPlainLabel": true
-        },
-        "borderWidth": 0,
-        "padding": 5,
-        "order": "seriesAsc"
-    },
-    "xAxis": [
-        {
-            "name": "\u65e5\u671f",
-            "show": true,
-            "scale": false,
-            "nameLocation": "end",
-            "nameGap": 15,
-            "nameTruncate": {},
-            "nameMoveOverlap": true,
-            "inverse": false,
-            "offset": 0,
-            "splitNumber": 5,
-            "minInterval": 0,
-            "silent": false,
-            "triggerEvent": false,
-            "splitLine": {
-                "show": true,
-                "lineStyle": {
-                    "show": false
-                }
-            },
-            "animation": true,
-            "animationThreshold": 2000,
-            "animationDuration": 1000,
-            "animationEasing": "cubicOut",
-            "animationDelay": 0,
-            "animationDurationUpdate": 300,
-            "animationEasingUpdate": "cubicOut",
-            "animationDelayUpdate": 0,
-            "data": [
-                "12\u67084\u65e5\uff08\u5468\u4e94\uff09",
-                "12\u67085\u65e5\uff08\u5468\u516d\uff09",
-                "12\u67086\u65e5\uff08\u5468\u65e5\uff09",
-                "12\u67087\u65e5\uff08\u5468\u4e00\uff09",
-                "12\u67088\u65e5\uff08\u5468\u4e8c\uff09",
-                "12\u67089\u65e5\uff08\u5468\u4e09\uff09",
-                "12\u670810\u65e5\uff08\u5468\u56db\uff09"
-            ]
-        }
-    ],
-    "yAxis": [
-        {
-            "name": "\u964d\u6c34\u91cf (mm)",
-            "show": true,
-            "scale": false,
-            "nameLocation": "end",
-            "nameGap": 15,
-            "nameTruncate": {},
-            "nameMoveOverlap": true,
-            "inverse": false,
-            "offset": 0,
-            "splitNumber": 5,
-            "min": 0,
-            "minInterval": 0,
-            "silent": false,
-            "triggerEvent": false,
-            "splitLine": {
-                "show": true,
-                "lineStyle": {
-                    "show": false
-                }
-            },
-            "animation": true,
-            "animationThreshold": 2000,
-            "animationDuration": 1000,
-            "animationEasing": "cubicOut",
-            "animationDelay": 0,
-            "animationDurationUpdate": 300,
-            "animationEasingUpdate": "cubicOut",
-            "animationDelayUpdate": 0
-        },
-        {
-            "type": "value",
-            "name": "\u6e7f\u5ea6 (%)",
-            "show": true,
-            "scale": false,
-            "nameLocation": "end",
-            "nameGap": 15,
-            "nameTruncate": {},
-            "nameMoveOverlap": true,
-            "inverse": false,
-            "offset": 0,
-            "splitNumber": 5,
-            "min": 0,
-            "max": 100,
-            "minInterval": 0,
-            "silent": false,
-            "triggerEvent": false,
-            "splitLine": {
-                "show": true,
-                "lineStyle": {
-                    "show": false
-                }
-            },
-            "animation": true,
-            "animationThreshold": 2000,
-            "animationDuration": 1000,
-            "animationEasing": "cubicOut",
-            "animationDelay": 0,
-            "animationDurationUpdate": 300,
-            "animationEasingUpdate": "cubicOut",
-            "animationDelayUpdate": 0
-        }
-    ],
-    "color": [
-        "#3398DB",
-        "#FF7F50"
-    ],
-    "title": [
-        {
-            "show": true,
-            "text": "\u6e7f\u5ea6\u4e0e\u964d\u6c34\u91cf",
-            "target": "blank",
-            "subtarget": "blank",
-            "padding": 5,
-            "itemGap": 10,
-            "textAlign": "auto",
-            "textVerticalAlign": "auto",
-            "triggerEvent": false
-        }
-    ]
-};
-        chart_89ee4fd2b9f64559ad7b2e6f2cef5e82.setOption(option_89ee4fd2b9f64559ad7b2e6f2cef5e82);
-            window.addEventListener('resize', function(){
-                chart_89ee4fd2b9f64559ad7b2e6f2cef5e82.resize();
-            })
-    </script>
-</body>
-</html>
-
-    <div class="note">未来 7 天最大相对湿度为 100%（12月5日（周六）），预计降水量最多的一天是 12月8日（周二）（14.3 mm）。</div>
-  </div>
-
-  <div class="card">
-    <h2>风力等级</h2>
-    <!DOCTYPE html>
-<html>
-<head>
-    <meta charset="UTF-8">
-    <title>Awesome-pyecharts</title>
-                <script type="text/javascript" src="https://assets.pyecharts.org/assets/v6/echarts.min.js"></script>
-
-    
-</head>
-<body >
-    <div id="5e923c23c7d14bc6917f199f7807bd41" class="chart-container" style="width:100%; height:350px; "></div>
-    <script>
-        var chart_5e923c23c7d14bc6917f199f7807bd41 = echarts.init(
-            document.getElementById('5e923c23c7d14bc6917f199f7807bd41'), 'white', {renderer: 'canvas', locale: 'ZH'});
-        var option_5e923c23c7d14bc6917f199f7807bd41 = {
-    "animation": true,
-    "animationThreshold": 2000,
-    "animationDuration": 1000,
-    "animationEasing": "cubicOut",
-    "animationDelay": 0,
-    "animationDurationUpdate": 300,
-    "animationEasingUpdate": "cubicOut",
-    "animationDelayUpdate": 0,
-    "aria": {
-        "enabled": false
-    },
-    "series": [
-        {
-            "type": "bar",
-            "name": "\u98ce\u529b\u7b49\u7ea7",
-            "legendHoverLink": true,
-            "data": [
-                2,
-                4,
-                4,
-                3,
-                3,
-                3,
-                2
-            ],
-            "realtimeSort": false,
-            "showBackground": false,
-            "stackStrategy": "samesign",
-            "cursor": "pointer",
-            "barMinHeight": 0,
-            "barCategoryGap": "20%",
-            "barGap": "30%",
-            "large": false,
-            "largeThreshold": 400,
-            "seriesLayoutBy": "column",
-            "datasetIndex": 0,
-            "clip": true,
-            "zlevel": 0,
-            "z": 2,
-            "label": {
-                "show": true,
-                "margin": 8,
-                "formatter": "{c} \u7ea7",
-                "richInheritPlainLabel": true,
-                "valueAnimation": false
-            },
-            "rippleEffect": {
-                "show": true,
-                "brushType": "stroke",
-                "scale": 2.5,
-                "period": 4
-            }
-        }
-    ],
-    "legend": [
-        {
-            "data": [
-                "\u98ce\u529b\u7b49\u7ea7"
-            ],
-            "selected": {},
-            "show": true,
-            "padding": 5,
-            "itemGap": 10,
-            "itemWidth": 25,
-            "itemHeight": 14,
-            "backgroundColor": "transparent",
-            "borderColor": "#ccc",
-            "borderRadius": 0,
-            "pageButtonItemGap": 5,
-            "pageButtonPosition": "end",
-            "pageFormatter": "{current}/{total}",
-            "pageIconColor": "#2f4554",
-            "pageIconInactiveColor": "#aaa",
-            "pageIconSize": 15,
-            "animationDurationUpdate": 800,
-            "selector": false,
-            "selectorPosition": "auto",
-            "selectorItemGap": 7,
-            "selectorButtonGap": 10,
-            "triggerEvent": false
-        }
-    ],
-    "tooltip": {
-        "show": true,
-        "trigger": "axis",
-        "triggerOn": "mousemove|click",
-        "axisPointer": {
-            "type": "line"
-        },
-        "showContent": true,
-        "alwaysShowContent": false,
-        "showDelay": 0,
-        "hideDelay": 100,
-        "enterable": false,
-        "confine": false,
-        "appendToBody": false,
-        "transitionDuration": 0.4,
-        "displayTransition": true,
-        "textStyle": {
-            "fontSize": 14,
-            "richInheritPlainLabel": true
-        },
-        "borderWidth": 0,
-        "padding": 5,
-        "order": "seriesAsc"
-    },
-    "xAxis": [
-        {
-            "name": "\u65e5\u671f",
-            "show": true,
-            "scale": false,
-            "nameLocation": "end",
-            "nameGap": 15,
-            "nameTruncate": {},
-            "nameMoveOverlap": true,
-            "inverse": false,
-            "offset": 0,
-            "splitNumber": 5,
-            "minInterval": 0,
-            "silent": false,
-            "triggerEvent": false,
-            "splitLine": {
-                "show": true,
-                "lineStyle": {
-                    "show": false
-                }
-            },
-            "animation": true,
-            "animationThreshold": 2000,
-            "animationDuration": 1000,
-            "animationEasing": "cubicOut",
-            "animationDelay": 0,
-            "animationDurationUpdate": 300,
-            "animationEasingUpdate": "cubicOut",
-            "animationDelayUpdate": 0,
-            "data": [
-                "12\u67084\u65e5\uff08\u5468\u4e94\uff09",
-                "12\u67085\u65e5\uff08\u5468\u516d\uff09",
-                "12\u67086\u65e5\uff08\u5468\u65e5\uff09",
-                "12\u67087\u65e5\uff08\u5468\u4e00\uff09",
-                "12\u67088\u65e5\uff08\u5468\u4e8c\uff09",
-                "12\u67089\u65e5\uff08\u5468\u4e09\uff09",
-                "12\u670810\u65e5\uff08\u5468\u56db\uff09"
-            ]
-        }
-    ],
-    "yAxis": [
-        {
-            "name": "\u98ce\u529b\uff08\u7ea7\uff09",
-            "show": true,
-            "scale": false,
-            "nameLocation": "end",
-            "nameGap": 15,
-            "nameTruncate": {},
-            "nameMoveOverlap": true,
-            "inverse": false,
-            "offset": 0,
-            "splitNumber": 5,
-            "max": 6,
-            "minInterval": 0,
-            "silent": false,
-            "triggerEvent": false,
-            "splitLine": {
-                "show": true,
-                "lineStyle": {
-                    "show": false
-                }
-            },
-            "animation": true,
-            "animationThreshold": 2000,
-            "animationDuration": 1000,
-            "animationEasing": "cubicOut",
-            "animationDelay": 0,
-            "animationDurationUpdate": 300,
-            "animationEasingUpdate": "cubicOut",
-            "animationDelayUpdate": 0
-        }
-    ],
-    "color": [
-        "#26a69a"
-    ],
-    "title": [
-        {
-            "show": true,
-            "text": "\u98ce\u529b\u7b49\u7ea7",
-            "target": "blank",
-            "subtarget": "blank",
-            "padding": 5,
-            "itemGap": 10,
-            "textAlign": "auto",
-            "textVerticalAlign": "auto",
-            "triggerEvent": false
-        }
-    ]
-};
-        chart_5e923c23c7d14bc6917f199f7807bd41.setOption(option_5e923c23c7d14bc6917f199f7807bd41);
-            window.addEventListener('resize', function(){
-                chart_5e923c23c7d14bc6917f199f7807bd41.resize();
-            })
-    </script>
-</body>
-</html>
-
-  </div>
-
-  <div class="footer">本页面由 Python 爬虫 + pyecharts 自动生成 · 重新运行脚本即可更新数据</div>
+<body data-weather="sunny">
+<div id="bg">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
+  <div class="grain"></div>
 </div>
+<svg class="hills" viewBox="0 0 1440 200" preserveAspectRatio="none" aria-hidden="true">
+  <path d="M0,132 C180,86 320,150 470,124 C640,94 760,40 940,74 C1090,102 1230,140 1440,110 L1440,200 L0,200 Z"
+        fill="var(--c1)" opacity="0.055"/>
+  <path d="M0,168 C210,132 360,178 540,152 C740,124 880,84 1080,120 C1230,146 1330,168 1440,150 L1440,200 L0,200 Z"
+        fill="var(--c1)" opacity="0.085"/>
+</svg>
+
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>赣鄱七日天气<span>江西 11 个设区市 · 天气可视化与旅行指南</span></h1>
+      <p>数据来源：<b>Open-Meteo</b> · 构建于 2026-12-05 00:47</p>
+    </div>
+    <select id="citySelect" aria-label="选择城市"></select>
+  </header>
+
+  <div class="chips" id="cityChips" role="tablist" aria-label="城市快捷切换"></div>
+
+  <div class="grid">
+    <!-- 今日概览 -->
+    <section class="card col-12 hero-card">
+      <div class="hero-main">
+        <div class="city-badge">
+          <span class="dot"></span><span id="cityName">景德镇</span><em>江西省</em>
+        </div>
+        <div class="now">
+          <div class="emb" id="todayEmoji">⛅</div>
+          <div>
+            <div class="temp"><span id="todayHigh">--</span><small>℃</small></div>
+            <div class="desc" id="todayDesc">加载中…</div>
+          </div>
+        </div>
+        <p class="hero-intro" id="heroIntro">加载中…</p>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><div class="k">↑ 最高温</div><div class="v" id="statHigh">--</div></div>
+        <div class="stat"><div class="k">↓ 最低温</div><div class="v" id="statLow">--</div></div>
+        <div class="stat"><div class="k">💧 相对湿度</div><div class="v" id="statHum">--</div></div>
+        <div class="stat"><div class="k">☔ 降水量</div><div class="v" id="statRain">--</div></div>
+        <div class="stat"><div class="k">🧭 主导风向</div><div class="v" id="statWindDir">--</div></div>
+        <div class="stat"><div class="k">💨 风力等级</div><div class="v" id="statWind">--</div></div>
+      </div>
+
+      <div class="days" id="dayStrip"></div>
+    </section>
+
+    <!-- 温度趋势 -->
+    <section class="card col-12">
+      <h2>温度趋势<small id="tempCityLabel"></small></h2>
+      <div class="chart" id="chartTemp"></div>
+      <div class="note" id="noteTemp"></div>
+    </section>
+
+    <!-- 湿度 + 降水 -->
+    <section class="card col-6">
+      <h2>湿度与降水量</h2>
+      <div class="chart sm" id="chartRain"></div>
+      <div class="note" id="noteClimate"></div>
+    </section>
+
+    <!-- 风力 -->
+    <section class="card col-6">
+      <h2>风力等级</h2>
+      <div class="chart sm" id="chartWind"></div>
+      <div class="note" id="noteWind"></div>
+    </section>
+
+    <!-- 城市特色 -->
+    <section class="card col-7">
+      <h2>城市特色</h2>
+      <p class="intro" id="cityIntro">加载中…</p>
+      <span class="src" id="cityIntroSource"></span>
+      <div class="sub-h">值得一去</div>
+      <div class="tags" id="tagOutdoor"></div>
+      <div class="sub-h">雨天备选（室内）</div>
+      <div class="tags" id="tagIndoor"></div>
+      <div class="sub-h">当地风味</div>
+      <div class="tags" id="tagFood"></div>
+    </section>
+
+    <!-- 旅行建议 -->
+    <section class="card col-5">
+      <h2>旅行建议</h2>
+      <ul class="tips" id="adviceList"></ul>
+    </section>
+  </div>
+
+  <div class="footer">
+    <div class="pills">
+      <span class="pill">天气 · Open-Meteo</span>
+      <span class="pill">城市特色 · 维基百科摘要</span>
+      <span class="pill">全部数据构建时内嵌</span>
+    </div>
+    <div>
+      <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> 提供天气数据 ·
+      建议仅供出行参考，景区开放与天气预警请以官方发布为准
+    </div>
+  </div>
+</div>
+
+<script>
+// ---------------- 内嵌数据（构建时由 main.py 写入） ----------------
+const CITY_DATA = {"nanchang": {"key": "nanchang", "name": "南昌", "c1": "#b02a3a", "c2": "#fdeadf", "c3": "#e0533d", "intro": "南昌是江西省会，位于赣江下游、鄱阳湖西南岸，因「昌大南疆、南方昌盛」得名，是八一南昌起义的发生地。城中有滕王阁、八一起义纪念馆等名胜，赣江穿城而过。", "introSource": "内置简介", "outdoor": ["滕王阁", "赣江市民公园", "梅岭"], "indoor": ["江西省博物馆", "八一起义纪念馆"], "foods": ["瓦罐汤", "南昌拌粉", "白糖糕"], "season": "3—5 月、9—11 月", "dates": ["12/5", "12/6", "12/7", "12/8", "12/9", "12/10", "12/11"], "dateLabels": ["12月5日（周六）", "12月6日（周日）", "12月7日（周一）", "12月8日（周二）", "12月9日（周三）", "12月10日（周四）", "12月11日（周五）"], "weekdays": ["周六", "周日", "周一", "周二", "周三", "周四", "周五"], "highs": [27, 28, 22, 14, 10, 10, 9], "lows": [19, 20, 14, 9, 8, 7, 7], "humidity": [88, 100, 100, 92, 92, 83, 90], "precip": [0.7, 6.1, 9.0, 5.1, 14.7, 0.0, 2.4], "wind": [4, 4, 4, 4, 3, 3, 3], "windDirs": ["西南风", "西南风", "北风", "北风", "北风", "北风", "北风"], "weather": ["毛毛雨", "雷阵雨伴冰雹", "阵雨", "毛毛雨", "阵雨", "阴", "毛毛雨"], "emoji": ["🌦️", "⛈️", "🌦️", "🌧️", "🌧️", "☁️", "🌦️"], "powers": ["4级", "4级", "4级", "4级", "3级", "3级", "3级"], "notes": {"temp": "最高温在 9–28℃ 之间，最低温在 7–20℃ 之间。昼夜温差最大的是 12月5日（周六）（温差 8℃），注意增减衣物。", "climate": "未来 7 天最大相对湿度 100%（12月6日（周日）），降水最多的一天是 12月9日（周三）（14.7 mm）。"}, "advice": [{"icon": "🌧️", "text": "未来 7 天有 6 天可能降水，12月9日（周三）雨量最大（14.7 mm）。带好雨具，户外行程优先换成 江西省博物馆、八一起义纪念馆 这类室内场馆。"}, {"icon": "💨", "text": "12月5日（周六）风力可达 4级，索道、竹筏、露营等项目可能受影响，出发前先确认是否运营。"}, {"icon": "🚗", "text": "今天有降水，路面湿滑，自驾与步行都要放慢速度，山区注意落石。"}, {"icon": "🍜", "text": "当地风味别错过：瓦罐汤、南昌拌粉、白糖糕。"}, {"icon": "📅", "text": "最佳游玩季节：3—5 月、9—11 月。"}], "today": {"date": "2026-12-05", "date_label": "12月5日（周六）", "weekday": "周六", "short": "12/5", "code": 51, "weather": "毛毛雨", "emoji": "🌦️", "high": 27, "low": 19, "humidity": 88, "precip": 0.7, "wind_dir": "西南风", "power": "4级", "wind": 4}, "weatherKind": "rain", "updated": "2026-12-05 00:47"}, "jiujiang": {"key": "jiujiang", "name": "九江", "c1": "#1f5f5b", "c2": "#ddefe9", "c3": "#2f9e8f", "intro": "九江古称浔阳、江州，位于长江与鄱阳湖交汇处，是江西的北大门。境内庐山为世界文化景观，山上云雾、瀑布与别墅群闻名，白居易《琵琶行》里的「浔阳江头」即在此。", "introSource": "内置简介", "outdoor": ["庐山", "浔阳楼", "石钟山"], "indoor": ["九江市博物馆", "白鹿洞书院"], "foods": ["庐山石鸡", "鄱阳湖胖鱼头", "萝卜饼"], "season": "4—10 月（庐山夏季避暑）", "dates": ["12/5", "12/6", "12/7", "12/8", "12/9", "12/10", "12/11"], "dateLabels": ["12月5日（周六）", "12月6日（周日）", "12月7日（周一）", "12月8日（周二）", "12月9日（周三）", "12月10日（周四）", "12月11日（周五）"], "weekdays": ["周六", "周日", "周一", "周二", "周三", "周四", "周五"], "highs": [28, 23, 17, 12, 8, 8, 7], "lows": [16, 16, 12, 7, 5, 5, 6], "humidity": [94, 100, 99, 95, 85, 90, 95], "precip": [0.0, 6.7, 2.1, 8.6, 2.1, 3.0, 4.8], "wind": [3, 3, 3, 3, 3, 2, 3], "windDirs": ["南风", "东风", "东北风", "东北风", "东北风", "东北风", "东北风"], "weather": ["晴间多云", "阵雨", "毛毛雨", "雷阵雨", "毛毛雨", "毛毛雨", "毛毛雨"], "emoji": ["🌤️", "🌦️", "🌦️", "⛈️", "🌦️", "🌦️", "🌦️"], "powers": ["3级", "3级", "3级", "3级", "3级", "2级", "3级"], "notes": {"temp": "最高温在 7–28℃ 之间，最低温在 5–16℃ 之间。昼夜温差最大的是 12月5日（周六）（温差 12℃），注意增减衣物。", "climate": "未来 7 天最大相对湿度 100%（12月6日（周日）），降水最多的一天是 12月8日（周二）（8.6 mm）。"}, "advice": [{"icon": "🌂", "text": "有 6 天零星降水，随身备把折叠伞；庐山、浔阳楼 这类户外点尽量安排在无雨的白天。"}, {"icon": "🧣", "text": "最低温只有 5℃，早晚偏冷；山区景区体感更低，记得带外套。"}, {"icon": "🧥", "text": "12月5日（周六）昼夜温差达 12℃，早晚加件薄外套，别只穿单件。"}, {"icon": "🍜", "text": "当地风味别错过：庐山石鸡、鄱阳湖胖鱼头、萝卜饼。"}, {"icon": "📅", "text": "最佳游玩季节：4—10 月（庐山夏季避暑）。"}], "today": {"date": "2026-12-05", "date_label": "12月5日（周六）", "weekday": "周六", "short": "12/5", "code": 1, "weather": "晴间多云", "emoji": "🌤️", "high": 28, "low": 16, "humidity": 94, "precip": 0.0, "wind_dir": "南风", "power": "3级", "wind": 3}, "weatherKind": "sunny", "updated": "2026-12-05 00:47"}, "shangrao": {"key": "shangrao", "name": "上饶", "c1": "#9a7411", "c2": "#fdf3d1", "c3": "#d9a520", "intro": "上饶地处赣东北，东临浙江、北接安徽，是江西的东大门。境内三清山为世界自然遗产，婺源以徽派古村与油菜花海著称，弋阳龟峰的丹霞地貌也别具一格。", "introSource": "内置简介", "outdoor": ["三清山", "婺源篁岭", "龟峰"], "indoor": ["上饶集中营革命烈士纪念馆", "婺源博物馆"], "foods": ["弋阳年糕", "铅山烫粉", "婺源荷包红鲤鱼"], "season": "3—4 月（婺源油菜花）、9—11 月", "dates": ["12/5", "12/6", "12/7", "12/8", "12/9", "12/10", "12/11"], "dateLabels": ["12月5日（周六）", "12月6日（周日）", "12月7日（周一）", "12月8日（周二）", "12月9日（周三）", "12月10日（周四）", "12月11日（周五）"], "weekdays": ["周六", "周日", "周一", "周二", "周三", "周四", "周五"], "highs": [26, 30, 29, 21, 15, 13, 11], "lows": [17, 18, 19, 13, 12, 9, 8], "humidity": [91, 98, 99, 100, 94, 92, 91], "precip": [0.2, 0.6, 6.3, 23.3, 5.1, 0.9, 4.8], "wind": [3, 3, 3, 3, 3, 3, 3], "windDirs": ["东北风", "东北风", "北风", "北风", "东风", "东北风", "东北风"], "weather": ["毛毛雨", "毛毛雨", "阵雨", "雷阵雨", "毛毛雨", "毛毛雨", "毛毛雨"], "emoji": ["🌦️", "🌦️", "🌦️", "⛈️", "🌦️", "🌦️", "🌦️"], "powers": ["3级", "3级", "3级", "3级", "3级", "3级", "3级"], "notes": {"temp": "最高温在 11–30℃ 之间，最低温在 8–19℃ 之间。昼夜温差最大的是 12月6日（周日）（温差 12℃），注意增减衣物。", "climate": "未来 7 天最大相对湿度 100%（12月8日（周二）），降水最多的一天是 12月8日（周二）（23.3 mm）。"}, "advice": [{"icon": "🌧️", "text": "未来 7 天有 7 天可能降水，12月8日（周二）雨量最大（23.3 mm）。带好雨具，户外行程优先换成 上饶集中营革命烈士纪念馆、婺源博物馆 这类室内场馆。"}, {"icon": "🧥", "text": "12月6日（周日）昼夜温差达 12℃，早晚加件薄外套，别只穿单件。"}, {"icon": "🚗", "text": "今天有降水，路面湿滑，自驾与步行都要放慢速度，山区注意落石。"}, {"icon": "🍜", "text": "当地风味别错过：弋阳年糕、铅山烫粉、婺源荷包红鲤鱼。"}, {"icon": "📅", "text": "最佳游玩季节：3—4 月（婺源油菜花）、9—11 月。"}], "today": {"date": "2026-12-05", "date_label": "12月5日（周六）", "weekday": "周六", "short": "12/5", "code": 51, "weather": "毛毛雨", "emoji": "🌦️", "high": 26, "low": 17, "humidity": 91, "precip": 0.2, "wind_dir": "东北风", "power": "3级", "wind": 3}, "weatherKind": "rain", "updated": "2026-12-05 00:47"}, "fuzhou": {"key": "fuzhou", "name": "抚州", "c1": "#2f4858", "c2": "#e4eef1", "c3": "#4f7c8c", "intro": "抚州古称临川，素有「才子之乡」的美誉，王安石、曾巩、汤显祖、晏殊皆出于此。境内大觉山、麻姑山与流坑古村各具风貌，临川文化底蕴深厚。", "introSource": "内置简介", "outdoor": ["大觉山", "麻姑山", "流坑古村"], "indoor": ["汤显祖纪念馆", "王安石纪念馆"], "foods": ["抚州泡粉", "临川牛杂", "南丰蜜桔"], "season": "3—5 月、9—11 月", "dates": ["12/5", "12/6", "12/7", "12/8", "12/9", "12/10", "12/11"], "dateLabels": ["12月5日（周六）", "12月6日（周日）", "12月7日（周一）", "12月8日（周二）", "12月9日（周三）", "12月10日（周四）", "12月11日（周五）"], "weekdays": ["周六", "周日", "周一", "周二", "周三", "周四", "周五"], "highs": [30, 30, 29, 16, 11, 10, 10], "lows": [20, 23, 16, 10, 8, 8, 8], "humidity": [80, 82, 98, 95, 95, 84, 92], "precip": [0.0, 0.3, 10.1, 7.6, 2.7, 0.3, 0.9], "wind": [4, 4, 3, 3, 3, 3, 3], "windDirs": ["南风", "南风", "西南风", "北风", "北风", "北风", "北风"], "weather": ["多云", "毛毛雨", "雷阵雨", "毛毛雨", "毛毛雨", "毛毛雨", "毛毛雨"], "emoji": ["⛅", "🌦️", "⛈️", "🌧️", "🌦️", "🌦️", "🌦️"], "powers": ["4级", "4级", "3级", "3级", "3级", "3级", "3级"], "notes": {"temp": "最高温在 10–30℃ 之间，最低温在 8–23℃ 之间。昼夜温差最大的是 12月7日（周一）（温差 13℃），注意增减衣物。", "climate": "未来 7 天最大相对湿度 98%（12月7日（周一）），降水最多的一天是 12月7日（周一）（10.1 mm）。"}, "advice": [{"icon": "🌧️", "text": "未来 7 天有 6 天可能降水，12月7日（周一）雨量最大（10.1 mm）。带好雨具，户外行程优先换成 汤显祖纪念馆、王安石纪念馆 这类室内场馆。"}, {"icon": "🧥", "text": "12月7日（周一）昼夜温差达 13℃，早晚加件薄外套，别只穿单件。"}, {"icon": "💨", "text": "12月5日（周六）风力可达 4级，索道、竹筏、露营等项目可能受影响，出发前先确认是否运营。"}, {"icon": "🍜", "text": "当地风味别错过：抚州泡粉、临川牛杂、南丰蜜桔。"}, {"icon": "📅", "text": "最佳游玩季节：3—5 月、9—11 月。"}], "today": {"date": "2026-12-05", "date_label": "12月5日（周六）", "weekday": "周六", "short": "12/5", "code": 2, "weather": "多云", "emoji": "⛅", "high": 30, "low": 20, "humidity": 80, "precip": 0.0, "wind_dir": "南风", "power": "4级", "wind": 4}, "weatherKind": "cloudy", "updated": "2026-12-05 00:47"}, "yichun": {"key": "yichun", "name": "宜春", "c1": "#2e7d5b", "c2": "#e2f3ea", "c3": "#3fae7c", "intro": "宜春位于赣西，古称袁州，因「城侧有泉，莹媚如春，饮之宜人」得名。境内明月山为国家级风景名胜区，温汤镇的富硒温泉远近闻名，禅宗文化亦有渊源。", "introSource": "内置简介", "outdoor": ["明月山", "三爪仑", "温汤镇"], "indoor": ["宜春市博物馆", "禅都文化博览园"], "foods": ["宜春扎粉", "慈化鸡", "丰城冻米糖"], "season": "4—10 月（秋冬泡温泉）", "dates": ["12/5", "12/6", "12/7", "12/8", "12/9", "12/10", "12/11"], "dateLabels": ["12月5日（周六）", "12月6日（周日）", "12月7日（周一）", "12月8日（周二）", "12月9日（周三）", "12月10日（周四）", "12月11日（周五）"], "weekdays": ["周六", "周日", "周一", "周二", "周三", "周四", "周五"], "highs": [29, 31, 24, 14, 9, 11, 10], "lows": [18, 20, 14, 8, 8, 8, 7], "humidity": [91, 97, 99, 97, 96, 87, 92], "precip": [0.1, 0.9, 11.3, 5.6, 3.3, 1.8, 0.6], "wind": [3, 3, 3, 3, 3, 1, 2], "windDirs": ["东南风", "南风", "西风", "西风", "西风", "西北风", "东风"], "weather": ["毛毛雨", "毛毛雨", "阵雨", "毛毛雨", "毛毛雨", "毛毛雨", "毛毛雨"], "emoji": ["🌦️", "🌦️", "🌧️", "🌦️", "🌦️", "🌦️", "🌦️"], "powers": ["3级", "3级", "3级", "3级", "3级", "1级", "2级"], "notes": {"temp": "最高温在 9–31℃ 之间，最低温在 7–20℃ 之间。昼夜温差最大的是 12月5日（周六）（温差 11℃），注意增减衣物。", "climate": "未来 7 天最大相对湿度 99%（12月7日（周一）），降水最多的一天是 12月7日（周一）（11.3 mm）。"}, "advice": [{"icon": "🌧️", "text": "未来 7 天有 7 天可能降水，12月7日（周一）雨量最大（11.3 mm）。带好雨具，户外行程优先换成 宜春市博物馆、禅都文化博览园 这类室内场馆。"}, {"icon": "🧥", "text": "12月5日（周六）昼夜温差达 11℃，早晚加件薄外套，别只穿单件。"}, {"icon": "🚗", "text": "今天有降水，路面湿滑，自驾与步行都要放慢速度，山区注意落石。"}, {"icon": "🍜", "text": "当地风味别错过：宜春扎粉、慈化鸡、丰城冻米糖。"}, {"icon": "📅", "text": "最佳游玩季节：4—10 月（秋冬泡温泉）。"}], "today": {"date": "2026-12-05", "date_label": "12月5日（周六）", "weekday": "周六", "short": "12/5", "code": 51, "weather": "毛毛雨", "emoji": "🌦️", "high": 29, "low": 18, "humidity": 91, "precip": 0.1, "wind_dir": "东南风", "power": "3级", "wind": 3}, "weatherKind": "rain", "updated": "2026-12-05 00:47"}, "jian": {"key": "jian", "name": "吉安", "c1": "#7b2d26", "c2": "#f6e3df", "c3": "#b8483c", "intro": "吉安古称庐陵，位于赣江中游，是庐陵文化的发源地，欧阳修、文天祥、杨万里皆出于此。境内井冈山是中国革命的摇篮，吉州窑的木叶天目盏享誉瓷史。", "introSource": "内置简介", "outdoor": ["井冈山", "武功山（安福）", "渼陂古村"], "indoor": ["井冈山革命博物馆", "吉州窑遗址博物馆"], "foods": ["泰和乌鸡", "吉安炒粉", "遂川板鸭"], "season": "4—10 月", "dates": ["12/5", "12/6", "12/7", "12/8", "12/9", "12/10", "12/11"], "dateLabels": ["12月5日（周六）", "12月6日（周日）", "12月7日（周一）", "12月8日（周二）", "12月9日（周三）", "12月10日（周四）", "12月11日（周五）"], "weekdays": ["周六", "周日", "周一", "周二", "周三", "周四", "周五"], "highs": [28, 30, 30, 19, 13, 12, 12], "lows": [22, 23, 19, 11, 10, 8, 8], "humidity": [80, 85, 98, 98, 94, 91, 83], "precip": [0.0, 0.1, 4.9, 3.2, 1.2, 1.5, 0.6], "wind": [5, 4, 3, 3, 3, 3, 2], "windDirs": ["南风", "南风", "南风", "北风", "北风", "北风", "北风"], "weather": ["阴", "毛毛雨", "雷阵雨", "毛毛雨", "毛毛雨", "毛毛雨", "毛毛雨"], "emoji": ["☁️", "🌦️", "⛈️", "🌦️", "🌦️", "🌦️", "🌦️"], "powers": ["5级", "4级", "3级", "3级", "3级", "3级", "2级"], "notes": {"temp": "最高温在 12–30℃ 之间，最低温在 8–23℃ 之间。昼夜温差最大的是 12月7日（周一）（温差 11℃），注意增减衣物。", "climate": "未来 7 天最大相对湿度 98%（12月7日（周一）），降水最多的一天是 12月7日（周一）（4.9 mm）。"}, "advice": [{"icon": "🌂", "text": "有 6 天零星降水，随身备把折叠伞；井冈山、武功山（安福） 这类户外点尽量安排在无雨的白天。"}, {"icon": "🧥", "text": "12月7日（周一）昼夜温差达 11℃，早晚加件薄外套，别只穿单件。"}, {"icon": "💨", "text": "12月5日（周六）风力可达 5级，索道、竹筏、露营等项目可能受影响，出发前先确认是否运营。"}, {"icon": "🍜", "text": "当地风味别错过：泰和乌鸡、吉安炒粉、遂川板鸭。"}, {"icon": "📅", "text": "最佳游玩季节：4—10 月。"}], "today": {"date": "2026-12-05", "date_label": "12月5日（周六）", "weekday": "周六", "short": "12/5", "code": 3, "weather": "阴", "emoji": "☁️", "high": 28, "low": 22, "humidity": 80, "precip": 0.0, "wind_dir": "南风", "power": "5级", "wind": 5}, "weatherKind": "cloudy", "updated": "2026-12-05 00:47"}, "ganzhou": {"key": "ganzhou", "name": "赣州", "c1": "#8d5a2b", "c2": "#f4e7d5", "c3": "#c08a4a", "intro": "赣州位于江西南部、赣江上游，是客家摇篮与宋代古城，保存着完整的宋代城墙、福寿沟与郁孤台。辛弃疾「郁孤台下清江水」即咏此地，瑞金则是红色故都。", "introSource": "内置简介", "outdoor": ["通天岩", "郁孤台", "古城墙"], "indoor": ["赣州市博物馆", "瑞金共和国摇篮景区展馆"], "foods": ["宁都三杯鸡", "赣南脐橙", "兴国米粉鱼"], "season": "3—5 月、9—11 月", "dates": ["12/5", "12/6", "12/7", "12/8", "12/9", "12/10", "12/11"], "dateLabels": ["12月5日（周六）", "12月6日（周日）", "12月7日（周一）", "12月8日（周二）", "12月9日（周三）", "12月10日（周四）", "12月11日（周五）"], "weekdays": ["周六", "周日", "周一", "周二", "周三", "周四", "周五"], "highs": [27, 29, 29, 24, 15, 13, 12], "lows": [21, 22, 24, 13, 11, 10, 9], "humidity": [86, 89, 89, 97, 93, 78, 80], "precip": [2.3, 0.6, 1.9, 5.5, 3.9, 0.0, 2.4], "wind": [3, 4, 4, 3, 3, 3, 2], "windDirs": ["南风", "南风", "南风", "北风", "北风", "北风", "北风"], "weather": ["毛毛雨", "毛毛雨", "毛毛雨", "毛毛雨", "毛毛雨", "阴", "毛毛雨"], "emoji": ["🌦️", "🌦️", "🌦️", "🌧️", "🌦️", "☁️", "🌦️"], "powers": ["3级", "4级", "4级", "3级", "3级", "3级", "2级"], "notes": {"temp": "最高温在 12–29℃ 之间，最低温在 9–24℃ 之间。昼夜温差最大的是 12月8日（周二）（温差 11℃），注意增减衣物。", "climate": "未来 7 天最大相对湿度 97%（12月8日（周二）），降水最多的一天是 12月8日（周二）（5.5 mm）。"}, "advice": [{"icon": "🌂", "text": "有 6 天零星降水，随身备把折叠伞；通天岩、郁孤台 这类户外点尽量安排在无雨的白天。"}, {"icon": "🧥", "text": "12月8日（周二）昼夜温差达 11℃，早晚加件薄外套，别只穿单件。"}, {"icon": "💨", "text": "12月6日（周日）风力可达 4级，索道、竹筏、露营等项目可能受影响，出发前先确认是否运营。"}, {"icon": "🚗", "text": "今天有降水，路面湿滑，自驾与步行都要放慢速度，山区注意落石。"}, {"icon": "🍜", "text": "当地风味别错过：宁都三杯鸡、赣南脐橙、兴国米粉鱼。"}, {"icon": "📅", "text": "最佳游玩季节：3—5 月、9—11 月。"}], "today": {"date": "2026-12-05", "date_label": "12月5日（周六）", "weekday": "周六", "short": "12/5", "code": 53, "weather": "毛毛雨", "emoji": "🌦️", "high": 27, "low": 21, "humidity": 86, "precip": 2.3, "wind_dir": "南风", "power": "3级", "wind": 3}, "weatherKind": "rain", "updated": "2026-12-05 00:47"}, "jingdezhen": {"key": "jingdezhen", "name": "景德镇", "c1": "#1c4b8b", "c2": "#e6eefb", "c3": "#2d6cc4", "intro": "景德镇古称昌南，因北宋景德年间烧制的御瓷而得名，是「瓷都」，千年窑火不绝。御窑厂、古窑与陶溪川串起完整的陶瓷脉络，瑶里古镇则保留了徽派山村的原貌。", "introSource": "内置简介", "outdoor": ["陶溪川文创街区", "古窑民俗博览区", "瑶里古镇"], "indoor": ["中国陶瓷博物馆", "御窑博物馆"], "foods": ["冷粉", "碱水粑", "瓷泥煨鸡"], "season": "全年（春秋最舒适）", "dates": ["12/5", "12/6", "12/7", "12/8", "12/9", "12/10", "12/11"], "dateLabels": ["12月5日（周六）", "12月6日（周日）", "12月7日（周一）", "12月8日（周二）", "12月9日（周三）", "12月10日（周四）", "12月11日（周五）"], "weekdays": ["周六", "周日", "周一", "周二", "周三", "周四", "周五"], "highs": [27, 28, 24, 15, 11, 10, 9], "lows": [18, 18, 16, 9, 7, 6, 7], "humidity": [98, 100, 99, 96, 97, 85, 99], "precip": [3.2, 7.8, 22.8, 6.7, 7.2, 0.9, 5.4], "wind": [4, 4, 3, 3, 3, 2, 2], "windDirs": ["南风", "南风", "西北风", "北风", "北风", "北风", "北风"], "weather": ["毛毛雨", "雷阵雨", "雷阵雨", "阵雨", "毛毛雨", "毛毛雨", "毛毛雨"], "emoji": ["🌦️", "⛈️", "⛈️", "🌦️", "🌦️", "🌦️", "🌦️"], "powers": ["4级", "4级", "3级", "3级", "3级", "2级", "2级"], "notes": {"temp": "最高温在 9–28℃ 之间，最低温在 6–18℃ 之间。昼夜温差最大的是 12月6日（周日）（温差 10℃），注意增减衣物。", "climate": "未来 7 天最大相对湿度 100%（12月6日（周日）），降水最多的一天是 12月7日（周一）（22.8 mm）。"}, "advice": [{"icon": "🌧️", "text": "未来 7 天有 7 天可能降水，12月7日（周一）雨量最大（22.8 mm）。带好雨具，户外行程优先换成 中国陶瓷博物馆、御窑博物馆 这类室内场馆。"}, {"icon": "🧥", "text": "12月6日（周日）昼夜温差达 10℃，早晚加件薄外套，别只穿单件。"}, {"icon": "💨", "text": "12月5日（周六）风力可达 4级，索道、竹筏、露营等项目可能受影响，出发前先确认是否运营。"}, {"icon": "🚗", "text": "今天有降水，路面湿滑，自驾与步行都要放慢速度，山区注意落石。"}, {"icon": "🍜", "text": "当地风味别错过：冷粉、碱水粑、瓷泥煨鸡。"}, {"icon": "📅", "text": "最佳游玩季节：全年（春秋最舒适）。"}], "today": {"date": "2026-12-05", "date_label": "12月5日（周六）", "weekday": "周六", "short": "12/5", "code": 53, "weather": "毛毛雨", "emoji": "🌦️", "high": 27, "low": 18, "humidity": 98, "precip": 3.2, "wind_dir": "南风", "power": "4级", "wind": 4}, "weatherKind": "rain", "updated": "2026-12-05 00:47"}, "pingxiang": {"key": "pingxiang", "name": "萍乡", "c1": "#4c7a34", "c2": "#e8f3dd", "c3": "#6ea343", "intro": "萍乡位于赣西，是江西的西大门，安源是中国工人运动的策源地之一。境内武功山以十万亩高山草甸和云海日出闻名，孽龙洞则是典型的喀斯特溶洞。", "introSource": "内置简介", "outdoor": ["武功山", "孽龙洞", "杨岐山"], "indoor": ["安源路矿工人运动纪念馆", "萍乡博物馆"], "foods": ["萍乡炒粉", "莲花血鸭", "花蝴蝶麻辣"], "season": "4—6 月、9—10 月（武功山草甸）", "dates": ["12/5", "12/6", "12/7", "12/8", "12/9", "12/10", "12/11"], "dateLabels": ["12月5日（周六）", "12月6日（周日）", "12月7日（周一）", "12月8日（周二）", "12月9日（周三）", "12月10日（周四）", "12月11日（周五）"], "weekdays": ["周六", "周日", "周一", "周二", "周三", "周四", "周五"], "highs": [30, 31, 21, 12, 8, 9, 10], "lows": [17, 20, 12, 7, 6, 7, 8], "humidity": [97, 92, 97, 90, 97, 92, 92], "precip": [0.0, 0.5, 0.2, 3.3, 2.4, 1.5, 1.2], "wind": [4, 4, 2, 3, 2, 2, 2], "windDirs": ["南风", "西南风", "西风", "西风", "西风", "西风", "东北风"], "weather": ["多云", "毛毛雨", "毛毛雨", "毛毛雨", "毛毛雨", "毛毛雨", "毛毛雨"], "emoji": ["⛅", "🌦️", "🌦️", "🌦️", "🌦️", "🌦️", "🌦️"], "powers": ["4级", "4级", "2级", "3级", "2级", "2级", "2级"], "notes": {"temp": "最高温在 8–31℃ 之间，最低温在 6–20℃ 之间。昼夜温差最大的是 12月5日（周六）（温差 13℃），注意增减衣物。", "climate": "未来 7 天最大相对湿度 97%（12月5日（周六）），降水最多的一天是 12月8日（周二）（3.3 mm）。"}, "advice": [{"icon": "🌂", "text": "有 6 天零星降水，随身备把折叠伞；武功山、孽龙洞 这类户外点尽量安排在无雨的白天。"}, {"icon": "🧥", "text": "12月5日（周六）昼夜温差达 13℃，早晚加件薄外套，别只穿单件。"}, {"icon": "💨", "text": "12月5日（周六）风力可达 4级，索道、竹筏、露营等项目可能受影响，出发前先确认是否运营。"}, {"icon": "🍜", "text": "当地风味别错过：萍乡炒粉、莲花血鸭、花蝴蝶麻辣。"}, {"icon": "📅", "text": "最佳游玩季节：4—6 月、9—10 月（武功山草甸）。"}], "today": {"date": "2026-12-05", "date_label": "12月5日（周六）", "weekday": "周六", "short": "12/5", "code": 2, "weather": "多云", "emoji": "⛅", "high": 30, "low": 17, "humidity": 97, "precip": 0.0, "wind_dir": "南风", "power": "4级", "wind": 4}, "weatherKind": "cloudy", "updated": "2026-12-05 00:47"}, "xinyu": {"key": "xinyu", "name": "新余", "c1": "#4b4f8a", "c2": "#e8e8f8", "c3": "#6f74c4", "intro": "新余位于赣西，是江西面积最小的设区市，因钢设市、因湖闻名。境内仙女湖相传为「七仙女下凡」之地，湖中岛屿星罗棋布，国画大师傅抱石亦出生于此。", "introSource": "内置简介", "outdoor": ["仙女湖", "仰天岗", "昌坊村"], "indoor": ["傅抱石纪念馆", "新余市博物馆"], "foods": ["新余炒粉", "水北豆腐", "仙女湖鱼"], "season": "4—10 月", "dates": ["12/5", "12/6", "12/7", "12/8", "12/9", "12/10", "12/11"], "dateLabels": ["12月5日（周六）", "12月6日（周日）", "12月7日（周一）", "12月8日（周二）", "12月9日（周三）", "12月10日（周四）", "12月11日（周五）"], "weekdays": ["周六", "周日", "周一", "周二", "周三", "周四", "周五"], "highs": [28, 29, 27, 17, 11, 11, 10], "lows": [22, 23, 17, 10, 9, 8, 7], "humidity": [80, 88, 96, 97, 95, 75, 88], "precip": [0.4, 0.3, 2.5, 5.3, 4.8, 0.0, 0.6], "wind": [4, 4, 3, 2, 2, 2, 2], "windDirs": ["南风", "南风", "西风", "北风", "北风", "东北风", "东北风"], "weather": ["毛毛雨", "毛毛雨", "毛毛雨", "毛毛雨", "毛毛雨", "阴", "毛毛雨"], "emoji": ["🌦️", "🌦️", "🌦️", "🌦️", "🌧️", "☁️", "🌦️"], "powers": ["4级", "4级", "3级", "2级", "2级", "2级", "2级"], "notes": {"temp": "最高温在 10–29℃ 之间，最低温在 7–23℃ 之间。昼夜温差最大的是 12月7日（周一）（温差 10℃），注意增减衣物。", "climate": "未来 7 天最大相对湿度 97%（12月8日（周二）），降水最多的一天是 12月8日（周二）（5.3 mm）。"}, "advice": [{"icon": "🌂", "text": "有 6 天零星降水，随身备把折叠伞；仙女湖、仰天岗 这类户外点尽量安排在无雨的白天。"}, {"icon": "🧥", "text": "12月7日（周一）昼夜温差达 10℃，早晚加件薄外套，别只穿单件。"}, {"icon": "💨", "text": "12月5日（周六）风力可达 4级，索道、竹筏、露营等项目可能受影响，出发前先确认是否运营。"}, {"icon": "🚗", "text": "今天有降水，路面湿滑，自驾与步行都要放慢速度，山区注意落石。"}, {"icon": "🍜", "text": "当地风味别错过：新余炒粉、水北豆腐、仙女湖鱼。"}, {"icon": "📅", "text": "最佳游玩季节：4—10 月。"}], "today": {"date": "2026-12-05", "date_label": "12月5日（周六）", "weekday": "周六", "short": "12/5", "code": 51, "weather": "毛毛雨", "emoji": "🌦️", "high": 28, "low": 22, "humidity": 80, "precip": 0.4, "wind_dir": "南风", "power": "4级", "wind": 4}, "weatherKind": "rain", "updated": "2026-12-05 00:47"}, "yingtan": {"key": "yingtan", "name": "鹰潭", "c1": "#a34a2a", "c2": "#f8e4d8", "c3": "#cc6b40", "intro": "鹰潭位于赣东北、信江中游，是「道都」，龙虎山为道教正一派祖庭，天师府承袭六十余代。丹霞地貌与泸溪河竹筏相映，崖墓群则是罕见的古越文化遗存。", "introSource": "内置简介", "outdoor": ["龙虎山", "上清古镇", "泸溪河竹筏"], "indoor": ["龙虎山地质博物馆", "天师府"], "foods": ["上清豆腐", "鹰潭米粉", "灯芯糕"], "season": "3—11 月", "dates": ["12/5", "12/6", "12/7", "12/8", "12/9", "12/10", "12/11"], "dateLabels": ["12月5日（周六）", "12月6日（周日）", "12月7日（周一）", "12月8日（周二）", "12月9日（周三）", "12月10日（周四）", "12月11日（周五）"], "weekdays": ["周六", "周日", "周一", "周二", "周三", "周四", "周五"], "highs": [30, 30, 29, 17, 12, 11, 11], "lows": [18, 22, 17, 10, 9, 8, 9], "humidity": [86, 85, 96, 97, 97, 92, 95], "precip": [0.0, 0.1, 19.7, 11.7, 5.4, 1.5, 5.4], "wind": [4, 4, 4, 3, 3, 2, 2], "windDirs": ["南风", "南风", "西南风", "西北风", "西北风", "西北风", "东北风"], "weather": ["阴", "毛毛雨", "雷阵雨", "毛毛雨", "毛毛雨", "毛毛雨", "毛毛雨"], "emoji": ["☁️", "🌦️", "⛈️", "🌧️", "🌧️", "🌦️", "🌦️"], "powers": ["4级", "4级", "4级", "3级", "3级", "2级", "2级"], "notes": {"temp": "最高温在 11–30℃ 之间，最低温在 8–22℃ 之间。昼夜温差最大的是 12月5日（周六）（温差 12℃），注意增减衣物。", "climate": "未来 7 天最大相对湿度 97%（12月8日（周二）），降水最多的一天是 12月7日（周一）（19.7 mm）。"}, "advice": [{"icon": "🌧️", "text": "未来 7 天有 6 天可能降水，12月7日（周一）雨量最大（19.7 mm）。带好雨具，户外行程优先换成 龙虎山地质博物馆、天师府 这类室内场馆。"}, {"icon": "🧥", "text": "12月5日（周六）昼夜温差达 12℃，早晚加件薄外套，别只穿单件。"}, {"icon": "💨", "text": "12月5日（周六）风力可达 4级，索道、竹筏、露营等项目可能受影响，出发前先确认是否运营。"}, {"icon": "🍜", "text": "当地风味别错过：上清豆腐、鹰潭米粉、灯芯糕。"}, {"icon": "📅", "text": "最佳游玩季节：3—11 月。"}], "today": {"date": "2026-12-05", "date_label": "12月5日（周六）", "weekday": "周六", "short": "12/5", "code": 3, "weather": "阴", "emoji": "☁️", "high": 30, "low": 18, "humidity": 86, "precip": 0.0, "wind_dir": "南风", "power": "4级", "wind": 4}, "weatherKind": "cloudy", "updated": "2026-12-05 00:47"}};
+const CITY_ORDER = ["nanchang", "jiujiang", "shangrao", "fuzhou", "yichun", "jian", "ganzhou", "jingdezhen", "pingxiang", "xinyu", "yingtan"];
+
+const charts = {};
+const chartOf = (id) => {
+  if(!charts[id]) charts[id] = echarts.init(document.getElementById(id), null, {renderer:'canvas'});
+  return charts[id];
+};
+window.addEventListener('resize', () => Object.values(charts).forEach(c => c && c.resize()));
+
+const $ = (id) => document.getElementById(id);
+const setText = (id, text) => { const el = $(id); if(el) el.textContent = text; };
+
+function hexToRgba(hex, alpha){
+  const h = hex.replace('#','');
+  const v = h.length === 3 ? h.split('').map(c => c + c).join('') : h;
+  const r = parseInt(v.slice(0,2),16), g = parseInt(v.slice(2,4),16), b = parseInt(v.slice(4,6),16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+function applyTheme(c){
+  const root = document.documentElement;
+  root.style.setProperty('--c1', c.c1);
+  root.style.setProperty('--c2', c.c2);
+  root.style.setProperty('--c3', c.c3);
+  root.style.setProperty('--glow1', hexToRgba(c.c1, .42));
+  root.style.setProperty('--glow2', hexToRgba(c.c3, .34));
+  document.body.dataset.weather = c.weatherKind;
+}
+
+function tagList(id, items, cls){
+  $(id).innerHTML = items.map(t => `<span class="tag ${cls || ''}">${t}</span>`).join('');
+}
+
+// 图表通用样式
+const AXIS_LABEL = {color:'#6d7f8f', fontSize:11.5};
+const SPLIT_LINE = {lineStyle:{color:'rgba(21,32,43,.08)', type:[4,4]}};
+const TOOLTIP = {
+  trigger:'axis', backgroundColor:'rgba(255,255,255,.97)', borderColor:'rgba(21,32,43,.10)',
+  borderWidth:1, padding:[9,13], textStyle:{color:'#2b3a48', fontSize:12.5},
+  extraCssText:'border-radius:12px;box-shadow:0 12px 30px -14px rgba(18,44,70,.4);',
+};
+
+function renderTemp(c){
+  chartOf('chartTemp').setOption({
+    animationDuration: 650,
+    grid:{left:14, right:38, top:46, bottom:6, containLabel:true},
+    tooltip:Object.assign({}, TOOLTIP, {axisPointer:{type:'line', lineStyle:{color:'rgba(21,32,43,.22)', type:'dashed'}}}),
+    legend:{top:0, right:0, icon:'circle', itemWidth:8, itemHeight:8, itemGap:16, textStyle:{color:'#5f7183', fontSize:12}},
+    xAxis:{
+      type:'category', data:c.dates, boundaryGap:true,
+      axisLine:{lineStyle:{color:'rgba(21,32,43,.12)'}}, axisTick:{show:false},
+      axisLabel:AXIS_LABEL,
+    },
+    yAxis:{
+      type:'value', name:'℃', scale:true, min:(v) => Math.floor((v.min - 3) / 5) * 5,
+      nameTextStyle:{color:'#8b9caa', fontSize:11, padding:[0,0,4,-30]},
+      splitLine:SPLIT_LINE, axisLine:{show:false}, axisTick:{show:false},
+      axisLabel:AXIS_LABEL,
+    },
+    series:[
+      {name:'最高温', type:'line', smooth:.42, symbol:'circle', symbolSize:8, data:c.highs,
+       lineStyle:{width:3, color:'#e0533d', shadowColor:'rgba(224,83,61,.35)', shadowBlur:12, shadowOffsetY:6},
+       itemStyle:{color:'#e0533d', borderColor:'#fff', borderWidth:2},
+       label:{show:true, formatter:'{c}°', color:'#d0422c', fontSize:11, fontWeight:600, position:'top', distance:8},
+       areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[
+         {offset:0, color:'rgba(224,83,61,.24)'},{offset:.75, color:'rgba(224,83,61,.04)'},{offset:1, color:'rgba(224,83,61,0)'}])}},
+      {name:'最低温', type:'line', smooth:.42, symbol:'circle', symbolSize:8, data:c.lows,
+       lineStyle:{width:3, color:'#2f86c9', shadowColor:'rgba(47,134,201,.3)', shadowBlur:12, shadowOffsetY:6},
+       itemStyle:{color:'#2f86c9', borderColor:'#fff', borderWidth:2},
+       label:{show:true, formatter:'{c}°', color:'#2777b6', fontSize:11, fontWeight:600, position:'bottom', distance:8},
+       areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[
+         {offset:0, color:'rgba(47,134,201,.18)'},{offset:.8, color:'rgba(47,134,201,.02)'},{offset:1, color:'rgba(47,134,201,0)'}])}}
+    ]
+  }, true);
+}
+
+function renderRain(c){
+  chartOf('chartRain').setOption({
+    animationDuration: 650,
+    grid:{left:10, right:12, top:46, bottom:6, containLabel:true},
+    tooltip:Object.assign({}, TOOLTIP, {axisPointer:{type:'cross', crossStyle:{color:'rgba(21,32,43,.28)'}}}),
+    legend:{top:0, right:0, icon:'circle', itemWidth:8, itemHeight:8, itemGap:14, textStyle:{color:'#5f7183', fontSize:12}},
+    xAxis:[{type:'category', data:c.dates, axisTick:{show:false},
+      axisLine:{lineStyle:{color:'rgba(21,32,43,.12)'}}, axisLabel:AXIS_LABEL}],
+    yAxis:[
+      {type:'value', name:'mm', nameTextStyle:{color:'#8b9caa', fontSize:11, padding:[0,0,4,-24]}, min:0,
+       splitLine:SPLIT_LINE, axisLine:{show:false}, axisTick:{show:false}, axisLabel:AXIS_LABEL},
+      {type:'value', name:'%', nameTextStyle:{color:'#8b9caa', fontSize:11, padding:[0,-24,4,0]}, min:0, max:100,
+       splitLine:{show:false}, axisLine:{show:false}, axisTick:{show:false}, axisLabel:AXIS_LABEL}
+    ],
+    series:[
+      {name:'降水量', type:'bar', data:c.precip, barWidth:'44%', yAxisIndex:0,
+       itemStyle:{borderRadius:[7,7,2,2], color:new echarts.graphic.LinearGradient(0,0,0,1,[
+         {offset:0, color:'#58aee6'},{offset:1, color:'#bde3f7'}])},
+       emphasis:{itemStyle:{color:'#3f9edd'}}},
+      {name:'相对湿度', type:'line', smooth:.4, yAxisIndex:1, data:c.humidity, symbol:'circle', symbolSize:7,
+       lineStyle:{width:2.5, color:'#ec8a4d', shadowColor:'rgba(236,138,77,.3)', shadowBlur:10},
+       itemStyle:{color:'#ec8a4d', borderColor:'#fff', borderWidth:1.5}}
+    ]
+  }, true);
+}
+
+function renderWind(c){
+  chartOf('chartWind').setOption({
+    animationDuration: 650,
+    grid:{left:10, right:16, top:46, bottom:6, containLabel:true},
+    tooltip:Object.assign({}, TOOLTIP, {
+      formatter: (ps) => {
+        const i = ps[0].dataIndex;
+        return `${c.dateLabels[i]}<br/>${c.windDirs[i]} · ${c.powers[i]}`;
+      }
+    }),
+    xAxis:{type:'category', data:c.dates, axisTick:{show:false},
+      axisLine:{lineStyle:{color:'rgba(21,32,43,.12)'}}, axisLabel:AXIS_LABEL},
+    yAxis:{type:'value', name:'级', max:6, minInterval:1,
+      nameTextStyle:{color:'#8b9caa', fontSize:11, padding:[0,0,4,-20]},
+      splitLine:SPLIT_LINE, axisLine:{show:false}, axisTick:{show:false}, axisLabel:AXIS_LABEL},
+    series:[{
+      name:'风力等级', type:'bar', data:c.wind, barWidth:'46%',
+      itemStyle:{borderRadius:[9,9,2,2], color:new echarts.graphic.LinearGradient(0,0,0,1,[
+        {offset:0, color:'#35a79a'},{offset:1, color:'#b3e2db'}])},
+      emphasis:{itemStyle:{color:'#2b9387'}},
+      label:{show:true, formatter:'{c} 级', position:'top', color:'#2b8f83', fontSize:11, fontWeight:600, distance:6}
+    }]
+  }, true);
+}
+
+// ---------------- 渲染单个城市 ----------------
+let current = null;
+
+function renderDayStrip(c){
+  const weekMin = Math.min.apply(null, c.lows);
+  const weekMax = Math.max.apply(null, c.highs);
+  const span = Math.max(weekMax - weekMin, 1);
+  $('dayStrip').innerHTML = c.dates.map((d, i) => {
+    const lo = ((c.lows[i] - weekMin) / span) * 100;
+    const hi = ((c.highs[i] - weekMin) / span) * 100;
+    const today = i === 0 ? ' today' : '';
+    return `<div class="day${today}" title="${c.dateLabels[i]} ${c.weather[i]}">
+      <div class="wd">${c.weekdays[i]}</div>
+      <div class="em">${c.emoji[i]}</div>
+      <div class="tp">${c.highs[i]}°<i>/${c.lows[i]}°</i></div>
+      <div class="gauge"><i style="--lo:${lo.toFixed(1)}%;--hi:${hi.toFixed(1)}%"></i></div>
+    </div>`;
+  }).join('');
+}
+
+function replayEntrance(){
+  document.querySelectorAll('.card').forEach((el, i) => {
+    el.style.animation = 'none';
+    void el.offsetWidth;                       // 强制回流，让动画能重新触发
+    el.style.animation = `rise .5s cubic-bezier(.22,.7,.35,1) both`;
+    el.style.animationDelay = (i * 35) + 'ms';
+  });
+}
+
+function render(key){
+  const c = CITY_DATA[key];
+  if(!c) return;
+
+  applyTheme(c);
+  document.documentElement.dataset.city = key;
+  document.title = `${c.name} · 赣鄱七日天气`;
+  $('citySelect').value = key;
+  document.querySelectorAll('#cityChips .chip').forEach(btn => {
+    const on = btn.dataset.key === key;
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+
+  // 今日概览
+  setText('cityName', c.name);
+  setText('todayEmoji', c.today.emoji);
+  setText('todayHigh', String(c.today.high));
+  setText('todayDesc', `${c.today.date_label} · ${c.today.weather} · 最低 ${c.today.low}℃`);
+  $('statHigh').innerHTML = `${c.today.high}<small>℃</small>`;
+  $('statLow').innerHTML = `${c.today.low}<small>℃</small>`;
+  $('statHum').innerHTML = `${c.today.humidity}<small>%</small>`;
+  $('statRain').innerHTML = `${c.today.precip}<small>mm</small>`;
+  setText('statWindDir', c.today.wind_dir);
+  setText('statWind', c.today.power);
+  setText('heroIntro', c.intro.split('。')[0] + '。');
+  setText('tempCityLabel', `· ${c.name}`);
+
+  // 七日概览
+  renderDayStrip(c);
+
+  // 文案
+  setText('noteTemp', c.notes.temp);
+  setText('noteClimate', c.notes.climate);
+  const peak = c.wind.indexOf(Math.max.apply(null, c.wind));
+  const windyDays = c.wind.filter(v => v >= 3).length;
+  setText('noteWind', windyDays
+    ? `未来 7 天有 ${windyDays} 天风力在 3 级以上，其中 ${c.dateLabels[peak]} 最强（${c.windDirs[peak]} ${c.powers[peak]}）。`
+    : `未来 7 天风力普遍较弱（多在 2 级以下），适合户外活动。`);
+
+  // 城市特色
+  setText('cityIntro', c.intro);
+  setText('cityIntroSource', `资料：${c.introSource} · 更新 ${c.updated.split(' ')[0]}`);
+  tagList('tagOutdoor', c.outdoor, '');
+  tagList('tagIndoor', c.indoor, 'indoor');
+  tagList('tagFood', c.foods, 'food');
+
+  // 建议
+  $('adviceList').innerHTML = c.advice
+    .map(a => `<li><span class="ic">${a.icon}</span><span>${a.text}</span></li>`).join('');
+
+  // 图表
+  renderTemp(c); renderRain(c); renderWind(c);
+
+  if(current !== key){
+    current = key;
+    replayEntrance();
+  }
+}
+
+// ---------------- 初始化 ----------------
+(function init(){
+  const sel = $('citySelect');
+  const hashKey = decodeURIComponent((location.hash || '').replace(/^#/, ''));
+  const defaultKey = CITY_DATA[hashKey] ? hashKey
+    : (CITY_ORDER.includes('jingdezhen') ? 'jingdezhen' : CITY_ORDER[0]);
+
+  sel.innerHTML = CITY_ORDER.map(k => `<option value="${k}">${CITY_DATA[k].name}</option>`).join('');
+  $('cityChips').innerHTML = CITY_ORDER.map(k =>
+    `<button class="chip${k === defaultKey ? ' active' : ''}" role="tab"
+       aria-selected="${k === defaultKey}" data-key="${k}">${CITY_DATA[k].name}</button>`).join('');
+
+  const switchTo = (key) => {
+    render(key);
+    if(location.hash !== '#' + key) history.replaceState(null, '', '#' + key);
+  };
+
+  sel.addEventListener('change', e => switchTo(e.target.value));
+  $('cityChips').addEventListener('click', e => {
+    const btn = e.target.closest('.chip');
+    if(btn) switchTo(btn.dataset.key);
+  });
+  window.addEventListener('hashchange', () => {
+    const k = decodeURIComponent(location.hash.replace(/^#/, ''));
+    if(CITY_DATA[k]) render(k);
+  });
+
+  render(defaultKey);
+  setTimeout(() => Object.values(charts).forEach(c => c && c.resize()), 140);
+})();
+</script>
 </body>
 </html>

@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# 构建产物缓存（城市简介抓取结果，本机离线时可复用）
+.cache/
+
+# 本地调试产物
+.edge-prof*/
+dom*.txt
+shot-*.png

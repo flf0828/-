@@ -1,4 +1,1 @@
 requests
-matplotlib
-pyecharts
-beautifulsoup4

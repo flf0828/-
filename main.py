@@ -80,6 +80,7 @@ RAIN_CODES = {51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99,
 CITIES = [
     {
         "key": "nanchang", "name": "南昌", "wiki": "南昌市",
+        "tagline": "英雄城 · 赣水长天", "motif": "pagoda",
         "lat": 28.682, "lon": 115.858,
         "c1": "#b02a3a", "c2": "#fdeadf", "c3": "#e0533d",
         "outdoor": ["滕王阁", "赣江市民公园", "梅岭"],
@@ -90,6 +91,7 @@ CITIES = [
     },
     {
         "key": "jiujiang", "name": "九江", "wiki": "九江市",
+        "tagline": "匡庐奇秀 · 江湖锁钥", "motif": "mountains",
         "lat": 29.705, "lon": 116.002,
         "c1": "#1f5f5b", "c2": "#ddefe9", "c3": "#2f9e8f",
         "outdoor": ["庐山", "浔阳楼", "石钟山"],
@@ -100,6 +102,7 @@ CITIES = [
     },
     {
         "key": "shangrao", "name": "上饶", "wiki": "上饶市",
+        "tagline": "三清入云 · 婺源花海", "motif": "flowers",
         "lat": 28.454, "lon": 117.943,
         "c1": "#9a7411", "c2": "#fdf3d1", "c3": "#d9a520",
         "outdoor": ["三清山", "婺源篁岭", "龟峰"],
@@ -110,6 +113,7 @@ CITIES = [
     },
     {
         "key": "fuzhou", "name": "抚州", "wiki": "抚州市",
+        "tagline": "才子之乡 · 临川文脉", "motif": "scroll",
         "lat": 27.949, "lon": 116.358,
         "c1": "#2f4858", "c2": "#e4eef1", "c3": "#4f7c8c",
         "outdoor": ["大觉山", "麻姑山", "流坑古村"],
@@ -120,6 +124,7 @@ CITIES = [
     },
     {
         "key": "yichun", "name": "宜春", "wiki": "宜春市",
+        "tagline": "明月山月 · 温汤暖泉", "motif": "moon",
         "lat": 27.814, "lon": 114.417,
         "c1": "#2e7d5b", "c2": "#e2f3ea", "c3": "#3fae7c",
         "outdoor": ["明月山", "三爪仑", "温汤镇"],
@@ -130,6 +135,7 @@ CITIES = [
     },
     {
         "key": "jian", "name": "吉安", "wiki": "吉安市",
+        "tagline": "井冈星火 · 庐陵文宗", "motif": "peak",
         "lat": 27.113, "lon": 114.992,
         "c1": "#7b2d26", "c2": "#f6e3df", "c3": "#b8483c",
         "outdoor": ["井冈山", "武功山（安福）", "渼陂古村"],
@@ -140,6 +146,7 @@ CITIES = [
     },
     {
         "key": "ganzhou", "name": "赣州", "wiki": "赣州市",
+        "tagline": "宋城客家 · 章贡合流", "motif": "wall",
         "lat": 25.831, "lon": 114.935,
         "c1": "#8d5a2b", "c2": "#f4e7d5", "c3": "#c08a4a",
         "outdoor": ["通天岩", "郁孤台", "古城墙"],
@@ -150,6 +157,7 @@ CITIES = [
     },
     {
         "key": "jingdezhen", "name": "景德镇", "wiki": "景德镇市",
+        "tagline": "千年窑火 · 一城瓷韵", "motif": "vase",
         "lat": 29.269, "lon": 117.185,
         "c1": "#1c4b8b", "c2": "#e6eefb", "c3": "#2d6cc4",
         "outdoor": ["陶溪川文创街区", "古窑民俗博览区", "瑶里古镇"],
@@ -160,6 +168,7 @@ CITIES = [
     },
     {
         "key": "pingxiang", "name": "萍乡", "wiki": "萍乡市",
+        "tagline": "武功草甸 · 安源星火", "motif": "hills",
         "lat": 27.623, "lon": 113.854,
         "c1": "#4c7a34", "c2": "#e8f3dd", "c3": "#6ea343",
         "outdoor": ["武功山", "孽龙洞", "杨岐山"],
@@ -170,6 +179,7 @@ CITIES = [
     },
     {
         "key": "xinyu", "name": "新余", "wiki": "新余市",
+        "tagline": "仙女湖光 · 钢城新韵", "motif": "waves",
         "lat": 27.817, "lon": 114.917,
         "c1": "#4b4f8a", "c2": "#e8e8f8", "c3": "#6f74c4",
         "outdoor": ["仙女湖", "仰天岗", "昌坊村"],
@@ -180,6 +190,7 @@ CITIES = [
     },
     {
         "key": "yingtan", "name": "鹰潭", "wiki": "鹰潭市",
+        "tagline": "龙虎丹霞 · 道都仙山", "motif": "danxia",
         "lat": 28.260, "lon": 117.069,
         "c1": "#a34a2a", "c2": "#f8e4d8", "c3": "#cc6b40",
         "outdoor": ["龙虎山", "上清古镇", "泸溪河竹筏"],
@@ -484,6 +495,8 @@ def build_city_payload(city: dict, forecast: list[dict], intro: str, intro_sourc
     return {
         "key": city["key"],
         "name": city["name"],
+        "tagline": city["tagline"],
+        "motif": city["motif"],
         "c1": city["c1"], "c2": city["c2"], "c3": city["c3"],
         "intro": intro,
         "introSource": intro_source,

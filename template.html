@@ -246,6 +246,42 @@
     border:1px solid rgba(255,255,255,.9);border-radius:999px;padding:4px 12px;
   }
 
+  /* ================= 城市标志元素（贯穿整页） ================= */
+  .motifs{position:absolute;width:0;height:0;overflow:hidden}
+  /* 背景层：两枚大号线描，随城市切换 */
+  .motif-bg{position:absolute;color:var(--c1);pointer-events:none;opacity:.10;
+    transition:opacity .45s ease}
+  .m-1{width:54vw;height:54vw;right:-10vw;top:-8vw}
+  .m-2{width:28vw;height:28vw;left:-6vw;bottom:3vh;opacity:.10;transform:rotate(-8deg)}
+  /* 首屏卡片：温度区背后的淡形水印 */
+  .hero-card{position:relative}
+  .hero-main,.stats,.days{position:relative;z-index:1}
+  .motif-hero{
+    position:absolute;left:24px;top:14px;width:215px;height:215px;z-index:0;
+    color:var(--c1);opacity:.075;pointer-events:none;transform:rotate(-6deg);
+    transition:opacity .45s ease;
+  }
+  /* 页脚上方：纹样带 */
+  .motif-band{display:flex;justify-content:center;gap:26px;margin:28px 0 6px;
+    color:var(--c1);opacity:.13;pointer-events:none}
+  .motif-band svg{width:22px;height:22px;flex:0 0 auto}
+  .motif-float{
+    float:right;width:96px;height:96px;margin:-6px 0 6px 16px;
+    color:var(--c1);opacity:.15;pointer-events:none;
+    transition:opacity .4s ease;
+  }
+  @media (max-width:560px){
+    .motif-float{width:70px;height:70px;opacity:.13}
+    .motif-band{gap:16px}
+    .motif-band svg{width:18px;height:18px}
+    .motif-hero{width:150px;height:150px;left:10px}
+  }
+  .tagline-row{display:flex;align-items:center;gap:9px;margin:0 0 12px}
+  .tagline{
+    font-size:13px;font-weight:700;letter-spacing:.4px;color:var(--c1);
+    padding-bottom:3px;border-bottom:2px solid var(--glow1);
+  }
+
   /* ================= 动效 ================= */
   @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
   .card{animation:rise .55s cubic-bezier(.22,.7,.35,1) both}
@@ -259,6 +295,8 @@
   <div class="blob b1"></div>
   <div class="blob b2"></div>
   <div class="blob b3"></div>
+  <svg class="motif-bg m-1" aria-hidden="true"><use id="motifBg1" href="#motif-vase"/></svg>
+  <svg class="motif-bg m-2" aria-hidden="true"><use id="motifBg2" href="#motif-vase"/></svg>
   <div class="grain"></div>
 </div>
 <svg class="hills" viewBox="0 0 1440 200" preserveAspectRatio="none" aria-hidden="true">
@@ -266,6 +304,80 @@
         fill="var(--c1)" opacity="0.055"/>
   <path d="M0,168 C210,132 360,178 540,152 C740,124 880,84 1080,120 C1230,146 1330,168 1440,150 L1440,200 L0,200 Z"
         fill="var(--c1)" opacity="0.085"/>
+</svg>
+
+<!-- 城市专属线描图形（由 JS 按所选城市切换 use 的引用） -->
+<svg class="motifs" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="motif-vase" viewBox="0 0 64 64">
+      <g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M25 9h14M27 9c0 4-1 6-3 9-2 3-3 6-3 10 0 8 3 11 3 15 0 3-2 5-5 6h26c-3-1-5-3-5-6 0-4 3-7 3-15 0-4-1-7-3-10-2-3-3-5-3-9"/>
+        <path d="M23 26c3.5 2.6 14.5 2.6 18 0"/>
+        <path d="M27 41c3 1.8 7 1.8 10 0"/>
+      </g>
+    </symbol>
+    <symbol id="motif-pagoda" viewBox="0 0 64 64">
+      <g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 25h40M18 25l-6 8M46 25l6 8M21 16h22M26 16l-5-7M38 16l5-7M24 33h16M24 33v13M40 33v13M16 51h32"/>
+      </g>
+    </symbol>
+    <symbol id="motif-flowers" viewBox="0 0 64 64">
+      <g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M32 54V30M32 34c0-7-5-10-10-11M32 34c0-7 5-10 10-11"/>
+        <circle cx="22" cy="19" r="3.4"/><circle cx="42" cy="19" r="3.4"/><circle cx="32" cy="24" r="3.8"/>
+      </g>
+    </symbol>
+    <symbol id="motif-mountains" viewBox="0 0 64 64">
+      <g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 51l11-20 7 11 8-17 9 17 6-9 11 18"/>
+        <path d="M12 25c3-3.5 7-3.5 10 0M25 20c3-3.5 7-3.5 10 0"/>
+      </g>
+    </symbol>
+    <symbol id="motif-scroll" viewBox="0 0 64 64">
+      <g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="14" y="18" width="36" height="28" rx="3"/>
+        <path d="M22 27h20M22 34h14M14 18v28M50 18v28"/>
+      </g>
+    </symbol>
+    <symbol id="motif-moon" viewBox="0 0 64 64">
+      <g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M40 15a16 16 0 1 0 0 32 20 20 0 0 1 0-32"/>
+        <path d="M12 45c3-4 7-4 10 0M26 45c3-4 7-4 10 0"/>
+      </g>
+    </symbol>
+    <symbol id="motif-peak" viewBox="0 0 64 64">
+      <g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8 52l13-28 8 14 5-7 11 21"/>
+        <path d="M36 13l1.7 4.5 4.5 1.7-4.5 1.7L36 25.4l-1.7-4.5-4.5-1.7 4.5-1.7z"/>
+      </g>
+    </symbol>
+    <symbol id="motif-wall" viewBox="0 0 64 64">
+      <g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10 52h44M12 52V40h40v12M16 40v-8h6v8M27 40v-8h6v8M38 40v-8h6v8"/>
+      </g>
+    </symbol>
+    <symbol id="motif-hills" viewBox="0 0 64 64">
+      <g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 50c7-13 16-13 23 0 7-13 16-13 23 0"/>
+        <path d="M14 25c3.5-3.5 8.5-3.5 12 0M31 19c3.5-3.5 8.5-3.5 12 0"/>
+      </g>
+    </symbol>
+    <symbol id="motif-waves" viewBox="0 0 64 64">
+      <g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8 38c5-6 11-6 16 0s11 6 16 0 11-6 16 0"/>
+        <path d="M8 48c5-6 11-6 16 0s11 6 16 0 11-6 16 0"/>
+        <circle cx="44" cy="20" r="4"/>
+      </g>
+    </symbol>
+    <symbol id="motif-danxia" viewBox="0 0 64 64">
+      <g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8 52h48"/>
+        <path d="M12 52c0-8 5-14 12-14s12 6 12 14"/>
+        <path d="M37 52c0-9 5-16 13-16"/>
+        <path d="M28 26l5-7 5 7zM28 26h10"/>
+      </g>
+    </symbol>
+  </defs>
 </svg>
 
 <div class="wrap">
@@ -282,6 +394,7 @@
   <div class="grid">
     <!-- 今日概览 -->
     <section class="card col-12 hero-card">
+      <svg class="motif-hero" aria-hidden="true"><use id="motifHero" href="#motif-vase"/></svg>
       <div class="hero-main">
         <div class="city-badge">
           <span class="dot"></span><span id="cityName">景德镇</span><em>江西省</em>
@@ -332,6 +445,10 @@
     <!-- 城市特色 -->
     <section class="card col-7">
       <h2>城市特色</h2>
+      <div class="tagline-row">
+        <span class="tagline" id="cityTagline">—</span>
+      </div>
+      <svg class="motif-float" aria-hidden="true"><use id="motifFloat" href="#motif-vase"/></svg>
       <p class="intro" id="cityIntro">加载中…</p>
       <span class="src" id="cityIntroSource"></span>
       <div class="sub-h">值得一去</div>
@@ -348,6 +465,8 @@
       <ul class="tips" id="adviceList"></ul>
     </section>
   </div>
+
+  <div class="motif-band" id="motifBand" aria-hidden="true"></div>
 
   <div class="footer">
     <div class="pills">
@@ -391,7 +510,27 @@ function applyTheme(c){
   root.style.setProperty('--c3', c.c3);
   root.style.setProperty('--glow1', hexToRgba(c.c1, .42));
   root.style.setProperty('--glow2', hexToRgba(c.c3, .34));
+  // 卡片阴影也跟着城市色走，切换城市时整页色温一起变
+  root.style.setProperty('--shadow', `0 18px 38px -20px ${hexToRgba(c.c1, .22)}, 0 2px 6px rgba(18,44,70,.05)`);
+  root.style.setProperty('--shadow-hover', `0 26px 50px -24px ${hexToRgba(c.c1, .30)}, 0 3px 8px rgba(18,44,70,.06)`);
   document.body.dataset.weather = c.weatherKind;
+}
+
+// 切换城市专属图形（水印 + 小图标）
+function setMotif(name){
+  ['motifFloat', 'motifHero', 'motifBg1', 'motifBg2'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.setAttribute('href', '#motif-' + name);
+  });
+  document.querySelectorAll('#motifBand use').forEach(u => u.setAttribute('href', '#motif-' + name));
+}
+
+// 页脚上方的纹样带：同一图形重复排列
+function buildMotifBand(){
+  const band = document.getElementById('motifBand');
+  if (!band) return;
+  band.innerHTML = Array.from({ length: 12 }, () =>
+    '<svg viewBox="0 0 64 64" aria-hidden="true"><use href="#motif-vase"/></svg>').join('');
 }
 
 function tagList(id, items, cls){
@@ -458,7 +597,7 @@ function renderRain(c){
     series:[
       {name:'降水量', type:'bar', data:c.precip, barWidth:'44%', yAxisIndex:0,
        itemStyle:{borderRadius:[7,7,2,2], color:new echarts.graphic.LinearGradient(0,0,0,1,[
-         {offset:0, color:'#58aee6'},{offset:1, color:'#bde3f7'}])},
+         {offset:0, color:'#58aee6'},{offset:1, color:'#c2e3f7'}])},
        emphasis:{itemStyle:{color:'#3f9edd'}}},
       {name:'相对湿度', type:'line', smooth:.4, yAxisIndex:1, data:c.humidity, symbol:'circle', symbolSize:7,
        lineStyle:{width:2.5, color:'#ec8a4d', shadowColor:'rgba(236,138,77,.3)', shadowBlur:10},
@@ -485,9 +624,9 @@ function renderWind(c){
     series:[{
       name:'风力等级', type:'bar', data:c.wind, barWidth:'46%',
       itemStyle:{borderRadius:[9,9,2,2], color:new echarts.graphic.LinearGradient(0,0,0,1,[
-        {offset:0, color:'#35a79a'},{offset:1, color:'#b3e2db'}])},
-      emphasis:{itemStyle:{color:'#2b9387'}},
-      label:{show:true, formatter:'{c} 级', position:'top', color:'#2b8f83', fontSize:11, fontWeight:600, distance:6}
+        {offset:0, color:c.c3},{offset:1, color:hexToRgba(c.c3, .35)}])},
+      emphasis:{itemStyle:{color:c.c1}},
+      label:{show:true, formatter:'{c} 级', position:'top', color:c.c1, fontSize:11, fontWeight:600, distance:6}
     }]
   }, true);
 }
@@ -564,6 +703,8 @@ function render(key){
     : `未来 7 天风力普遍较弱（多在 2 级以下），适合户外活动。`);
 
   // 城市特色
+  setMotif(c.motif);
+  setText('cityTagline', c.tagline);
   setText('cityIntro', c.intro);
   setText('cityIntroSource', `资料：${c.introSource} · 更新 ${c.updated.split(' ')[0]}`);
   tagList('tagOutdoor', c.outdoor, '');
@@ -610,6 +751,7 @@ function render(key){
     if(CITY_DATA[k]) render(k);
   });
 
+  buildMotifBand();
   render(defaultKey);
   setTimeout(() => Object.values(charts).forEach(c => c && c.resize()), 140);
 })();

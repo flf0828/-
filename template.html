@@ -168,12 +168,26 @@
   .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:20px;grid-column:1/-1}
   @media (max-width:780px){.days{grid-template-columns:repeat(4,minmax(0,1fr))}}
   .day{
-    text-align:center;background:rgba(255,255,255,.58);border:1px solid rgba(255,255,255,.9);
-    border-radius:14px;padding:11px 6px 10px;
-    transition:transform .22s ease,background .22s ease,box-shadow .22s ease;
+    position:relative;text-align:center;background:rgba(255,255,255,.58);
+    border:1px solid rgba(255,255,255,.92);border-radius:14px;padding:11px 6px 10px;
+    cursor:default;
+    transition:transform .22s ease,background .22s ease,box-shadow .22s ease,border-color .22s ease;
   }
-  .day:hover{transform:translateY(-3px);background:rgba(255,255,255,.9);box-shadow:0 14px 26px -16px rgba(18,44,70,.42)}
-  .day.today{background:rgba(255,255,255,.85);border-color:var(--c3);box-shadow:inset 0 0 0 1px var(--c3)}
+  /* 悬停 / 键盘聚焦：描边跟着鼠标所在的那一天 */
+  .day:hover,.day:focus-visible{
+    transform:translateY(-3px);background:rgba(255,255,255,.96);
+    border-color:var(--c3);
+    box-shadow:0 0 0 1px var(--c3), 0 16px 28px -16px rgba(18,44,70,.42);
+    outline:none;
+  }
+  /* 今天：小圆点 + 加粗星期，不再用蓝框，避免和悬停态混淆 */
+  .day.today{background:rgba(255,255,255,.9)}
+  .day.today .wd{color:var(--c1);font-weight:700}
+  .day.today .wd::before{
+    content:"";display:inline-block;width:5px;height:5px;border-radius:50%;
+    background:var(--c3);margin-right:4px;vertical-align:middle;
+    box-shadow:0 0 0 3px var(--glow2);
+  }
   .day .wd{font-size:11.5px;color:var(--muted);letter-spacing:.3px}
   .day .em{font-size:21px;margin:5px 0 3px}
   .day .tp{font-size:12.5px;font-weight:700;color:#2c3b49}
@@ -291,7 +305,7 @@
         <div class="stat"><div class="k">💨 风力等级</div><div class="v" id="statWind">--</div></div>
       </div>
 
-      <div class="days" id="dayStrip"></div>
+      <div class="days" id="dayStrip" role="list" aria-label="未来七天"></div>
     </section>
 
     <!-- 温度趋势 -->
@@ -489,7 +503,9 @@ function renderDayStrip(c){
     const lo = ((c.lows[i] - weekMin) / span) * 100;
     const hi = ((c.highs[i] - weekMin) / span) * 100;
     const today = i === 0 ? ' today' : '';
-    return `<div class="day${today}" title="${c.dateLabels[i]} ${c.weather[i]}">
+    return `<div class="day${today}" tabindex="0" role="listitem"
+      aria-label="${c.dateLabels[i]} ${c.weather[i]}，${c.highs[i]} 到 ${c.lows[i]} 度"
+      title="${c.dateLabels[i]} ${c.weather[i]}">
       <div class="wd">${c.weekdays[i]}</div>
       <div class="em">${c.emoji[i]}</div>
       <div class="tp">${c.highs[i]}°<i>/${c.lows[i]}°</i></div>
